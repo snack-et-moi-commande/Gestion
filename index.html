@@ -869,6 +869,7 @@ function renderDraft(p){
  ${(()=>{const L=livsOf(c);if(!L.length)return '';if(L.length===1&&d.liv==null)d.liv=0;return `<label class="note" for="oliv" style="display:block;margin-top:14px">Livrer à *</label><select id="oliv" style="width:100%" class="req ${d.liv==null?'bad':''}"><option value="">— choisir le point de livraison —</option><option value="-1" ${d.liv===-1?'selected':''}>Adresse de facturation</option>${L.map((l,i)=>`<option value="${i}" ${d.liv===i?'selected':''}>${esc(livTxt(l)||'Livraison '+(i+1))}</option>`).join('')}</select>`})()}
  <label class="note" for="onote" style="display:block;margin-top:14px">Remarque (préparation / livraison)</label><textarea id="onote" rows="2" style="width:100%">${esc(d.note||'')}</textarea>
  <div class="two"><button class="go sec" id="oprop" type="button" ${t.ht&&(!livsOf(c).length||d.liv!=null)?'':'disabled'}>${d.editPr?'Mettre à jour la proposition':'Proposition au client'}</button><button class="go" id="oval" type="button" ${t.ht&&(!livsOf(c).length||d.liv!=null)?'':'disabled'}>Valider la commande</button></div>
+ ${!t.ht?'<p class="low" style="margin-top:8px">Ajoutez au moins un article (boutons +) pour pouvoir envoyer la proposition ou valider.</p>':(livsOf(c).length&&d.liv==null)?'<p class="low" style="margin-top:8px">Choisissez d\'abord le point de livraison (« Livrer à ») juste au-dessus.</p>':''}
  <p class="note" style="margin-top:6px">« Proposition au client » : le client reçoit le détail par e-mail et la valide ; elle devient alors une commande. « Valider la commande » : le client a déjà dit oui (téléphone, magasin).</p></div>`;
  if($('oliv'))$('oliv').onchange=e=>{d.liv=e.target.value===''?null:+e.target.value;renderDraft(p)};
  $('ocl').onclick=()=>{ODRAFT=null;renderCmd()};$('onote').oninput=e=>{d.note=e.target.value};
@@ -1487,6 +1488,9 @@ async function sync(){if(SYNCING){AGAIN=true;return}SYNCING=true;
  catch(e){stat('⚠ Non enregistré : '+e.message,'ko');console.error(e)}
  SYNCING=false;if(AGAIN){AGAIN=false;sync()}}
 const later=()=>{clearTimeout(SYNC_T);SYNC_T=setTimeout(sync,1200)};
+/* --- toute erreur s'affiche en bas de l'écran (pour pouvoir la signaler) --- */
+const ERRBAR=m=>{let e=document.getElementById('errbar');if(!e){e=document.createElement('div');e.id='errbar';e.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9998;background:#fdecea;color:#b3261e;border:1px solid #b3261e;border-radius:10px;padding:10px 12px;font:13px system-ui';e.onclick=()=>e.remove();document.body.appendChild(e)}e.textContent='Erreur : '+m+' (touchez pour fermer)'};
+window.addEventListener('error',e=>ERRBAR(e.message||String(e)));window.addEventListener('unhandledrejection',e=>ERRBAR((e.reason&&e.reason.message)||String(e.reason)));
 /* --- démarrage de l'outil une fois les données chargées --- */
 function maxNum(list,re){return list.reduce((m,x)=>{const k=String(x||'').match(re);return k?Math.max(m,+k[1]):m},0)}
 async function startApp(){
