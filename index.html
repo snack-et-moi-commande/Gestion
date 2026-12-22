@@ -76,7 +76,7 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 .note{font-size:13px;color:var(--mut);margin:0 0 14px}
 </style>
 <header><div class="top"><h1>Snack &amp; Moi</h1><span class="tag">Gestion commerciale — maquette du bloc 1 (articles, contacts, documents, statistiques, inventaire)</span></div>
-<nav role="tablist"><button role="tab" data-v="articles" aria-selected="true">Articles</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="cmd">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="inv">Inventaire</button></nav></header>
+<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv">Inventaire</button></nav></header>
 <main>
 <p class="note">Données réelles du référentiel au 19/12/2026 (tarifs LMB, stocks, prix de revient). Les lots du stock sont des exemples. Rien n'est enregistré dans LMB.</p>
 
@@ -320,7 +320,7 @@ const $=i=>document.getElementById(i);
 
 // onglets
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
- ['articles','cli','cmd','stat','prod','inv'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);$('v-plan').hidden=true;if(b.dataset.v==='prod')showPsub();location.hash=b.dataset.v==='articles'?'':b.dataset.v;render()});
+ ['articles','cli','cmd','stat','prod','inv'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);$('v-plan').hidden=true;if(b.dataset.v==='prod')showPsub();location.hash=b.dataset.v==='cmd'?'':b.dataset.v;render()});
 
 const NEXTP={'01Euskadi-100 grs':[['2026-12-22',120]],'01Nature-100 grs':[['2026-12-22',120]],'20TX_Euskadi-90 grs':[['2026-12-23',100]],'20TX_Brebis-80 grs':[['2026-12-23',100]],'01Brebis-80 grs':[['2026-12-24',120]],'02Euskadi':[['2026-12-24',16]],'01Thym-100 grs':[['2026-12-24',120]]};
 const jour=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
@@ -1435,7 +1435,7 @@ $('omods').onclick=()=>{ODRAFT=null;EMIMP=null;OEDIT=null;ORET=null;OSEL=null;MO
 
 function save(){}
 const H=window.claude?.hot;H?.snapshot(()=>S);
-const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);if(['cli','cmd','stat','inv'].includes(h))document.querySelector(`nav [data-v=${h}]`).click();else render()};
+const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);document.querySelector(`nav [data-v=${['cli','articles','stat','inv'].includes(h)?h:'cmd'}]`).click()};
 H?.ready?H.ready(start):start(H?.data??{});
 addEventListener('claude:export',e=>e.detail.setRows('#list',A.map(a=>({Référence:a.ref,Libellé:a.lib,Gamme:a.gamme,'Tarif BtoB HT':a.btob,'Stock total':princ(a)+dep(a)}))));
 </script>
