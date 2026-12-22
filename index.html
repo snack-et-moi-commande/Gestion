@@ -939,9 +939,9 @@ function renderProp(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),op
   O.unshift(o);pr.st='validée';pr.mode=PRF;pr.bc=o.no;pr.cmdcli=cc;pr.hist.push({at:nowFr(),t:'Validée ('+PRMODE[PRF]+'), commande '+o.no});PRF=null;OSEL=o.id;OVIEW=0;renderCmd()}}
 function encoursOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');let tot=0,ech=0,n=0;
  O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).forEach(o=>{const t=totals(o).ttc-(o.avs||[]).reduce((s,a)=>s+(avHT(a)*1.055),0);tot+=t;n++;const m=String(o.ech||'').match(/(\d\d)\/(\d\d)\/(\d{4})/);if(m&&(m[3]+m[2]+m[1])<td)ech+=t});
- const lmb=+cv(c,'encours_lmb')||0;return{tot:tot+lmb,ech,n,lmb}}
+ const lmb=+cv(c,'encours_lmb')||0,le=+cv(c,'encours_lmb_echu')||0;return{tot:tot+lmb,ech:ech+le,n:n+(cv(c,'encours_lmb_fac')||[]).length,lmb,fac:cv(c,'encours_lmb_fac')||[],le:cv(c,'encours_lmb_le')||''}}
 function encoursHtml(c){const e=encoursOf(c);if(e.tot<0.01)return '<span class="pend g">✓ À jour de ses règlements</span>';
- return `<span class="pend ${e.ech>0.01?'':'n'}" style="${e.ech>0.01?'color:#b3261e':''}">Encours : ${eur(e.tot)} TTC non réglé${e.ech>0.01?` dont ${eur(e.ech)} échu`:''}${e.lmb?` (dont ${eur(e.lmb)} repris de LMB)`:''}</span>`}
+ return `<span class="pend ${e.ech>0.01?'':'n'}" style="${e.ech>0.01?'color:#b3261e':''}">Encours : ${eur(e.tot)} TTC non réglé${e.ech>0.01?` dont ${eur(e.ech)} échu`:''}</span>${e.n?`<details style="margin-top:4px;font-size:13px"><summary>${e.n} facture${e.n>1?'s':''} non réglée${e.n>1?'s':''}</summary>${e.fac.map(f=>`<div>${esc(f.no)} du ${esc(f.date)} · ${eur(f.m)} · échéance ${esc(f.ech)}${dIso(f.ech)<new Date().toISOString().slice(0,10).replace(/-/g,'')?' <b style="color:#b3261e">échue</b>':''}</div>`).join('')}${O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).map(o=>`<div>${esc(o.fa)} · ${eur(totals(o).ttc)}${o.ech?' · échéance '+esc(o.ech):''}</div>`).join('')}${e.lmb?`<div class="note">Factures LMB : situation au ${esc(e.le)}</div>`:''}</details>`:''}`}
 const DOCNAME=['Bon de commande','Bon de préparation','Bon de livraison','Facture'];
 let MAILPOP=null,ONOSEND=false,PRS=[],PNUM=1,PRF=null;
 const SIGN="Snack & Moi\n191, chemin d'Ihintzia\n64310 Saint Pée sur Nivelle\nFrance\nwww.snack-et-moi.fr";
