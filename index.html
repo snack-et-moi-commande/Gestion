@@ -627,7 +627,7 @@ function renderCFiche(){
  const ib=String(cv(c,'iban')||'').replace(/\s+/g,'').toUpperCase(), fr=ib.startsWith('FR')&&ib.length===27;
  const liv=!!cv(c,'livdiff'), neu=!!cv(c,'nouveau');
  $('cfiche').innerHTML=`<div class="fiche"><button class="close" id="ccl">← Liste</button>
- <div class="sub">${esc(c.ref)} · client depuis le ${esc(c.cree)}</div><h2>${esc(cv(c,'nom')||'Nouveau client')}</h2>
+ <div class="sub">${esc(c.ref)} · client depuis le ${esc(c.cree)}</div><h2>${esc(cv(c,'nom')||'Nouveau client')}</h2><p style="margin:4px 0 8px">${encoursHtml(c)}</p>
  ${(()=>{const B=blockers(c),reg=cv(c,'regl2')||'',bankMiss=reg===REG[1]&&B.some(x=>/IBAN|BIC|Banque/.test(x));
   const relance=bankMiss?(/@/.test(facMailOf(c)||cv(c,'ach_m')||c.mail||'')?`<a class="btn" href="${relanceMail(c)}" style="display:inline-block;margin-top:6px">Relancer le client par e-mail pour son RIB</a>`:'<p class="low">Pas d\'e-mail : impossible de relancer le client. Saisir d\'abord l\'e-mail de l\'acheteur ou de la comptabilité.</p>'):'';
   if(isNew(c)&&!cv(c,'ouvert'))return `<div class="kpi" style="margin:8px 0;border-left:4px solid ${B.length?'#c0392b':'#1e8449'}"><span>${B.length?'Compte non ouvert : aucune commande possible':'Tout est complet'}</span><p class="note" style="margin:4px 0">${B.length?`Remplissez les champs obligatoires, marqués d'un astérisque * et encadrés en rouge (${B.length} restant${B.length>1?'s':''}).`:'Vous pouvez ouvrir le compte.'}</p>${relance}<button class="go" id="copen" type="button" ${B.length?'disabled':''}>Ouvrir le compte client</button></div>`;
