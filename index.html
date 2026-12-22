@@ -178,7 +178,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 .doc select{padding:4px 6px;font-size:14px}
 </style>
 <section id="v-cmd" hidden>
-<div class="grid"><div><div class="bar"><button class="btn pri" id="onewp" type="button">+ Nouvelle proposition</button><button class="btn pri" id="onew" type="button">+ Nouvelle commande</button><button class="btn" id="omail" type="button">Depuis un e-mail</button><button class="btn" id="omods" type="button">Modèles d'impression</button><input id="oq" type="search" placeholder="N° de document ou client…" aria-label="Chercher un document"></div><div class="bar" id="ofil"></div><div class="list" id="olist"></div></div><div id="opane"></div></div>
+<div class="grid"><div><div class="bar"><button class="btn pri" id="onewp" type="button">+ Nouvelle proposition de commande</button><button class="btn pri" id="onew" type="button">+ Nouvelle commande</button><button class="btn" id="omail" type="button">Depuis un e-mail</button><button class="btn" id="omods" type="button">Modèles d'impression</button><input id="oq" type="search" placeholder="N° de document ou client…" aria-label="Chercher un document"></div><div class="bar" id="ofil"></div><div class="list" id="olist"></div></div><div id="opane"></div></div>
 </section>
 <section id="v-stock" hidden>
 <div class="bar"><input id="qs" type="search" placeholder="Filtrer…" aria-label="Filtrer le stock"></div>
@@ -852,7 +852,7 @@ function renderEmImp(p){const E=EMIMP;
 }
 function renderDraft(p){
  const d=ODRAFT, c=C.find(x=>x.ref===d.cref);
- if(!c){p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><h2>${d.prop?'Nouvelle proposition':'Nouvelle commande'}</h2><p class="note">Choisissez le client : seuls les comptes ouverts apparaissent (grille fixée et coordonnées bancaires complètes, ou dérogation de la direction).</p><input id="ocq" type="search" placeholder="Chercher un client…" aria-label="Chercher un client" style="width:100%"><div class="list" id="ocl2" style="margin-top:8px"></div></div>`;
+ if(!c){p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><h2>${d.prop?'Nouvelle proposition de commande':'Nouvelle commande'}</h2><p class="note">Choisissez le client : seuls les comptes ouverts apparaissent (grille fixée et coordonnées bancaires complètes, ou dérogation de la direction).</p><input id="ocq" type="search" placeholder="Chercher un client…" aria-label="Chercher un client" style="width:100%"><div class="list" id="ocl2" style="margin-top:8px"></div></div>`;
   const draw=()=>{const q=$('ocq').value.toLowerCase();$('ocl2').innerHTML=C.filter(x=>isOpen(x)&&(cv(x,'nom')+' '+cv(x,'ville')).toLowerCase().includes(q)).slice(0,30).map(x=>`<button class="row" data-pick="${esc(x.ref)}"><span><b>${esc(cv(x,'nom'))}</b><br><small>${esc(cv(x,'ville'))} · ${esc(cv(x,'grille'))}</small></span></button>`).join('')};
   draw();$('ocq').oninput=draw;$('ocl2').onclick=e=>{const b=e.target.closest('[data-pick]');if(b){d.cref=b.dataset.pick;renderCmd()}};$('ocl').onclick=()=>{ODRAFT=null;renderCmd()};return}
  const OTABS=[['sach','Crackers en sachet',a=>/Crackers sachet|Mini/.test(a.gamme)],['vrac','Crackers en vrac',a=>/vrac/i.test(a.gamme)],['tx','TXIPS en sachet',a=>/TXIPS/.test(a.gamme)],['plv','PLV / meubles',a=>/PLV/.test(a.gamme)]];
