@@ -178,7 +178,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 .doc select{padding:4px 6px;font-size:14px}
 </style>
 <section id="v-cmd" hidden>
-<div class="grid"><div><div class="bar"><button class="btn pri" id="onewp" type="button">+ Nouvelle proposition de commande</button><button class="btn pri" id="onew" type="button">+ Nouvelle commande</button><button class="btn" id="omail" type="button">Depuis un e-mail</button><button class="btn" id="omods" type="button">Modèles d'impression</button><input id="oq" type="search" placeholder="N° de document ou client…" aria-label="Chercher un document"></div><div class="bar" id="ofil"></div><div class="list" id="olist"></div></div><div id="opane"></div></div>
+<div class="grid"><div><div class="bar"><button class="btn pri" id="onewp" type="button">+ Nouvelle proposition de commande</button><button class="btn pri" id="onew" type="button">+ Nouvelle commande</button><button class="btn" id="omail" type="button">Depuis un e-mail</button><input id="oq" type="search" placeholder="N° de document ou client…" aria-label="Chercher un document"></div><div class="bar" id="ofil"></div><div class="list" id="olist"></div></div><div id="opane"></div></div>
 </section>
 <section id="v-stock" hidden>
 <div class="bar"><input id="qs" type="search" placeholder="Filtrer…" aria-label="Filtrer le stock"></div>
@@ -1396,7 +1396,8 @@ function bindModBar(o,V){if($('omod'))$('omod').onchange=e=>{(o.mod??={})[kOf(V)
 function openPrev(o,V){const c=C.find(x=>x.ref===o.cref)||{},t=kOf(V),mod=MODS.find(m=>m.id===((o.mod||{})[t]))||modOf(c,t);MODPREV={o,V,mod};renderPrev()}
 function renderPrev(){let ov=$('a4ov');if(!MODPREV){if(ov)ov.remove();return}if(!ov){ov=document.createElement('div');ov.id='a4ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Aperçu avant impression');document.body.appendChild(ov)}
  const {o,V,mod}=MODPREV,t=kOf(V),no=t==='av'?o.avs[+String(V).slice(2)].no:[o.no,o.no.replace('BC','BP'),o.bl,o.fa][V];
- ov.innerHTML=`<div class="a4bar"><b>${esc(DOCL[t])} ${esc(no)}</b><select id="pvmod" aria-label="Modèle">${MODS.filter(m=>m.t===t).map(m=>`<option value="${m.id}" ${m.id===mod.id?'selected':''}>${esc(m.nom)}</option>`).join('')}</select><button class="btn pri" id="pvpdf" type="button">Enregistrer en PDF</button><button class="btn" id="pvx" type="button">Fermer</button><span class="note" id="pvmsg"></span></div><div class="a4wrap" id="pvpage">${a4Html(o,V,mod)}</div>`;fillQr(ov);
+ ov.innerHTML=`<div class="a4bar"><b>${esc(DOCL[t])} ${esc(no)}</b><select id="pvmod" aria-label="Modèle">${MODS.filter(m=>m.t===t).map(m=>`<option value="${m.id}" ${m.id===mod.id?'selected':''}>${esc(m.nom)}</option>`).join('')}</select><button class="btn pri" id="pvpdf" type="button">Enregistrer en PDF</button><button class="btn" id="pvmods" type="button">Personnaliser les modèles…</button><button class="btn" id="pvx" type="button">Fermer</button><span class="note" id="pvmsg"></span></div><div class="a4wrap" id="pvpage">${a4Html(o,V,mod)}</div>`;fillQr(ov);
+ $('pvmods').onclick=()=>{MODPREV=null;renderPrev();openMods()};
  $('pvx').onclick=()=>{MODPREV=null;renderPrev()};$('pvmod').onchange=e=>{MODPREV.mod=MODS.find(m=>m.id===e.target.value);renderPrev()};$('pvpdf').onclick=()=>a4Pdf(no)}
 async function a4Pdf(no){const b=$('pvpdf');b.disabled=true;b.textContent='Création du PDF…';
  try{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -1431,7 +1432,7 @@ function cliModsHtml(c){return `<h3>Documents imprimés</h3><p class="note">Mod�
  <label class="note" style="display:block;margin-top:8px">Code magasin / n° fournisseur chez ce client</label><input type="text" data-ck="codemag" value="${esc(cv(c,'codemag')||'')}" placeholder="ex. FRA254" style="width:200px">`}
 document.addEventListener('change',e=>{const s=e.target.closest('[data-cmod]');if(!s)return;const c=C.find(x=>x.ref===CSEL);if(!c)return;const e2=(CE[c.ref]??={});e2.mods={...(e2.mods||{})};const m=MODS.find(x=>x.id===s.value);if(m&&m.std)delete e2.mods[s.dataset.cmod];else e2.mods[s.dataset.cmod]=s.value});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MODPREV){MODPREV=null;renderPrev()}});
-$('omods').onclick=()=>{ODRAFT=null;EMIMP=null;OEDIT=null;ORET=null;OSEL=null;MODPAN={sel:null};renderCmd()};
+window.openMods=()=>{if($('v-cmd').hidden)document.querySelector('nav [data-v=cmd]').click();ODRAFT=null;EMIMP=null;OEDIT=null;ORET=null;OSEL=null;MODPAN={sel:null};renderCmd()};
 
 function save(){}
 const H=window.claude?.hot;H?.snapshot(()=>S);
