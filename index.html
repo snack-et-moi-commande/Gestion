@@ -798,16 +798,17 @@ const FLAV=[['euskadi',/piment|espelette|euskadi/],['brebis',/brebis/],['jambon'
 function parseMail(txt){
  const T=nrm(txt);const mails=(txt.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)||[]).map(x=>x.toLowerCase());
  // client
- const cands=C.filter(c=>c.cat==='B2B'&&isOpen(c)).map(c=>{let sc=0;if(c.mail&&mails.includes(String(c.mail).toLowerCase()))sc+=10;new Set(nrm(cv(c,'nom')+' '+(c.contact||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!['epicerie','fine','cave','biocoop','leclerc','intermarche','carrefour','express','restaurant','hotel','boulangerie','market','sarl'].includes(w))).forEach(w=>{if(new RegExp('\\b'+w+'\\b').test(T))sc++});return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4);
+ const cands=C.filter(c=>c.cat==='B2B'&&isOpen(c)).map(c=>{let sc=0;[c.mail,cv(c,'mail'),cv(c,'ach_m'),cv(c,'cpt_m'),cv(c,'dir_m'),...(cv(c,'emails')||[])].filter(Boolean).map(x=>String(x).toLowerCase()).forEach(x=>{if(mails.includes(x))sc+=10});(cv(c,'emk')||[]).forEach(w=>{if(w&&T.includes(w))sc+=5});new Set(nrm(cv(c,'nom')+' '+(c.contact||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!['epicerie','fine','cave','biocoop','leclerc','intermarche','carrefour','express','restaurant','hotel','boulangerie','market','sarl'].includes(w))).forEach(w=>{if(new RegExp('\\b'+w+'\\b').test(T))sc++});return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4);
  // lignes
  const segs=txt.split(/\n|(?=\b[xX]\s?\d)/).map(x=>x.trim()).filter(Boolean);
  const L=[];let fam=null;const notes=[];
- segs.forEach(sg=>{const n=nrm(sg);
-  const m=n.match(/\bx\s?(\d+)|(\d+)\s*(?:x\b|cartons?|sachets?|colis|kilos?|kg\b|sacs?)/);if(!m)return;
+ let famH=false;segs.forEach(sg=>{const n=nrm(sg);
+  if(!/\d/.test(n)&&n.length<40){if(/txips|chips/.test(n)){fam='tx';famH=true}else if(/cracker/.test(n)){fam='cr';famH=true}}
+  const m=n.match(/\bx\s?(\d+)|(\d+)\s*(?:x\b|cartons?|sachets?|colis|kilos?|kg\b|sacs?)/)||n.match(/^(\d+)\s+(?=[a-z])/);if(!m)return;
   const q=+(m[1]||m[2]);const nw=/1ere fois|premiere fois|1re fois/.test(n),ech=/echantillon/.test(n);const unit=/\d+\s*(kilos?|kg|sacs?)\b/.test(n)?'kg':/sachet/.test(n)?'sachet':'carton';const vr=unit==='kg'||/vrac/.test(n);
   let f=/txips|chips/.test(n)?'tx':/cracker/.test(n)?'cr':null,warn='';
   const fl=FLAV.find(([,r])=>r.test(n));
-  if(!f){f=fam||'cr';warn=`Gamme non précisée : ${f==='tx'?'TXIPS':'crackers'} déduit de la ligne précédente, à vérifier`}else fam=f;
+  if(!f&&famH){f=fam}else if(!f){f=fam||'cr';warn=`Gamme non précisée : ${f==='tx'?'TXIPS':'crackers'} déduit de la ligne précédente, à vérifier`}else fam=f;
   if(!fl){L.push({nw,ech,txt:sg,q,unit,ref:'',warn:'Parfum non reconnu, choisissez l\'article'});return}
   const a=A.find(a=>a.btob!=null&&(f==='tx'?/TXIPS/.test(a.gamme)&&!/20 grs/.test(a.lib):vr?/vrac/i.test(a.gamme):/Crackers sachet/.test(a.gamme))&&(fl[0]==='comte'?/Comt/.test(a.ref):nrm(a.ref).includes(fl[0])));
   L.push({nw,ech,txt:sg,q,unit,ref:a?a.ref:'',warn:a?warn:`Pas de ${f==='tx'?'TXIPS':'crackers'} « ${fl[0]} » au catalogue, choisissez l'article`})});
@@ -834,7 +835,7 @@ function renderEmImp(p){const E=EMIMP;
  <p class="note">Collez l'e-mail du client (avec l'en-tête si possible). L'outil retrouve le client et les articles ; vous vérifiez, puis la commande s'ouvre en brouillon comme une saisie normale.</p>
  <textarea id="emtx" rows="8" style="width:100%" placeholder="Collez l'e-mail ici…">${esc(E.txt)}</textarea>
  <div class="bar"><button class="btn pri" id="emgo" type="button">Analyser l'e-mail</button></div>
- ${r?`<h3>Client</h3>${r.cands.length?`<select id="emcl" style="width:100%" class="req ${r.cref?'':'bad'}"><option value="">— choisir le client —</option>${r.cands.map(x=>`<option value="${x.c.ref}" ${x.c.ref===r.cref?'selected':''}>${esc(cv(x.c,'nom'))} · ${esc(x.c.ville||'')} · ${esc(x.c.contact||'')}</option>`).join('')}</select>`:'<p class="note">Aucun client reconnu : utilisez « + Nouvelle commande ».</p>'}
+ ${r?`<h3>Client</h3>${r.cands.length?`<select id="emcl" style="width:100%" class="req ${r.cref?'':'bad'}"><option value="">— choisir le client —</option>${r.cands.map(x=>`<option value="${x.c.ref}" ${x.c.ref===r.cref?'selected':''}>${esc(cv(x.c,'nom'))} · ${esc(x.c.ville||'')} · ${esc(x.c.contact||'')}</option>`).join('')}</select>`:`<p class="note">Aucun client reconnu dans l'e-mail : choisissez-le ci-dessous. L'outil retiendra l'expéditeur pour la prochaine fois.</p><select id="emcl" style="width:100%" class="req ${r.cref?'':'bad'}"><option value="">— choisir le client —</option>${C.filter(x=>x.cat==='B2B'&&isOpen(x)).sort((a,b)=>cv(a,'nom').localeCompare(cv(b,'nom'))).map(x=>`<option value="${x.ref}" ${x.ref===r.cref?'selected':''}>${esc(cv(x,'nom'))} · ${esc(x.ville||'')}</option>`).join('')}</select>`}
  <h3>Articles</h3>${r.habMsg?`<p class="note"><span class="st n">↻ Comme d'habitude</span> ${esc(r.habMsg)}</p>`:''}${r.L.map((l,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><small>« ${esc(l.txt.slice(0,80))} »</small>${l.warn?`<br><span class="st w">! ${esc(l.warn)}</span>`:''}<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input data-emq="${i}" type="number" min="0" value="${l.q}" aria-label="Quantité" style="width:70px;flex:0 0 70px"><select data-emu="${i}" aria-label="Unité" style="flex:0 0 auto"><option ${l.unit==='carton'?'selected':''} value="carton">carton(s)</option><option ${l.unit==='sachet'?'selected':''} value="sachet">sachet(s)</option><option ${l.unit==='kg'?'selected':''} value="kg">kg (sacs vrac 1 kg)</option></select><select data-emr="${i}" aria-label="Article" class="req ${l.ref?'':'bad'}" style="flex:1 1 220px;min-width:0"><option value="">— article —</option>${opts.map(a=>`<option value="${esc(a.ref)}" ${a.ref===l.ref?'selected':''}>${esc(a.lib)}</option>`).join('')}</select></div></div>`).join('')||'<p class="note">Aucune quantité trouvée (ex. « x2 cartons crackers piment »).</p>'}
  <label class="note" for="emno" style="display:block;margin-top:10px">Remarque reprise sur la commande</label><textarea id="emno" rows="2" style="width:100%">${esc(r.note)}</textarea>
  <button class="go" id="emok" type="button" ${r.cref&&r.L.length&&r.L.every(l=>l.ref)?'':'disabled'}>Ouvrir la commande en brouillon</button>`:''}</div>`;
@@ -847,7 +848,10 @@ function renderEmImp(p){const E=EMIMP;
  p.querySelectorAll('[data-emu]').forEach(x=>x.onchange=()=>{r.L[+x.dataset.emu].unit=x.value});
  p.querySelectorAll('[data-emr]').forEach(x=>x.onchange=()=>{const l=r.L[+x.dataset.emr];l.ref=x.value;l.warn='';renderEmImp(p)});
  $('emno').oninput=e=>{r.note=e.target.value};
- $('emok').onclick=()=>{const q={};r.L.forEach(l=>{const a=A.find(x=>x.ref===l.ref);if(!a||!l.q)return;q[a.ref]=(q[a.ref]||0)+(l.unit==='carton'?l.q*stepOf(a):l.q)});
+ $('emok').onclick=()=>{try{const c=C.find(x=>x.ref===r.cref);if(c){const T0=E.txt||'',ml=(T0.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)||[]).map(x=>x.toLowerCase()).filter(x=>!/snack-et-moi/.test(x));
+  const first=T0.split(/\n/).map(x=>x.trim()).filter(Boolean)[0]||'',nm=/^[A-Za-zÀ-ÿ' -]{4,40}$/.test(first)&&first.split(/\s+/).length<=4&&!/bonjour|commande/i.test(first)?nrm(first):'';
+  const e=(CE[c.ref]??={}),k=new Set(cv(c,'emk')||[]),em=new Set(cv(c,'emails')||[]);if(nm)k.add(nm);ml.forEach(x=>em.add(x));e.emk=[...k];e.emails=[...em]}}catch(x){}
+  const q={};r.L.forEach(l=>{const a=A.find(x=>x.ref===l.ref);if(!a||!l.q)return;q[a.ref]=(q[a.ref]||0)+(l.unit==='carton'?l.q*stepOf(a):l.q)});
   ODRAFT={cref:r.cref,q,note:r.note,src:'par e-mail le '+new Date().toLocaleDateString('fr-FR')};EMIMP=null;renderCmd()};
 }
 function renderDraft(p){
@@ -861,7 +865,7 @@ function renderDraft(p){
  const items=A.filter(a=>a.btob!=null&&!HIDE.includes(a.ref)&&OTABS.find(x=>x[0]===d.tab)[2](a));
  const nIn=f=>A.filter(a=>!HIDE.includes(a.ref)&&f(a)).reduce((s,a)=>s+((d.q[a.ref]||0)>0?1:0),0);
  const t=totals({l:Object.entries(d.q).filter(([,q])=>q).map(([r,q])=>{const a=A.find(x=>x.ref===r);return{q,pu:priceFor(a,c),tva:a.tva,step:stepOf(a)}})});
- p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><div class="sub">${d.prop||d.editPr?'Proposition de commande':'Nouvelle commande'} · ${esc(cv(c,'grille'))}</div><h2>${esc(cv(c,'nom'))}</h2>
+ p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><div class="sub">${d.prop||d.editPr?'Proposition de commande':'Nouvelle commande'} · ${esc(cv(c,'grille'))}</div><h2>${esc(cv(c,'nom'))}</h2><p style="margin:4px 0 0">${encoursHtml(c)}</p>
  <div class="kpis"><div class="kpi"><span>Total HT</span><strong>${eur(t.ht)}</strong></div><div class="kpi"><span>Cartons</span><strong>${Math.round(t.cart*10)/10}</strong></div><div class="kpi ${t.ht>=200||t.cart>=7?'hi':''}"><span>Franco 200 € ou 7 cartons</span><strong>${t.ht>=200||t.cart>=7?'Atteint':'Non'}</strong>${t.ht&&!(t.ht>=200||t.cart>=7)?`<span>+ frais de port et d'emballage ${eur(PORT_HT)} HT (TVA 20 %)</span>`:''}</div></div>
  ${(()=>{const H=habitOf(c);return `<div class="habit"><span class="note">Remplir avec :</span>${H.length?`<button class="chip" type="button" data-habit="last">Dernière commande (${esc(H[0].date)})</button>${H.length>1?`<button class="chip" type="button" data-habit="avg">Moyenne des ${Math.min(3,H.length)} dernières</button>`:''}`:'<span class="note">aucune commande passée</span>'}<button class="chip" type="button" data-habit="zero">Tout à zéro</button><span style="flex:1"></span><button class="chip" type="button" data-habit="compact" aria-pressed="${!!d.compact}">Liste compacte</button></div>`})()}
  <div class="bar" id="otabs" role="tablist" style="margin-top:14px">${OTABS.map(([k,l,f])=>{const n=nIn(f);return `<button class="chip" role="tab" aria-selected="${d.tab===k}" aria-pressed="${d.tab===k}" data-otab="${k}">${l}${n?` · ${n}`:''}</button>`}).join('')}</div>
@@ -907,7 +911,7 @@ function renderProp(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),op
  if(!pr.to){const M=mailsOf(c);pr.to=M.length?[(M.find(x=>x[0]==='Acheteur')||M[0])[1]]:[]}
  const cand=mailsOf(c).filter(x=>!pr.to.some(t=>t.toLowerCase()===x[1].toLowerCase()));
  p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><div class="sub">Proposition de commande · ${esc(pr.no)} · ${esc(pr.date)}</div><h2>${esc(pr.cnom)}</h2>
- <p>${propBadge(pr)}</p>
+ <p>${propBadge(pr)} ${encoursHtml(c)}</p>
  <div class="kpis"><div class="kpi"><span>Total HT</span><strong>${eur(t.ht)}</strong></div><div class="kpi"><span>Articles</span><strong>${pr.l.length}</strong></div><div class="kpi"><span>Port</span><strong>${pr.port?eur(pr.port):'Franco'}</strong></div></div>
  <div class="wrap" style="margin-top:12px"><table><tr><th>Article</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr>${pr.l.map(x=>`<tr><td>${esc(x.lib)}</td><td>${x.q}</td><td>${eur(x.pu)}</td><td>${eur(x.q*x.pu)}</td></tr>`).join('')}</table></div>
  ${pr.note?`<p class="note">Remarque : ${esc(pr.note)}</p>`:''}
@@ -933,6 +937,11 @@ function renderProp(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),op
  $('pval').onclick=()=>{const cc=$('pcmd').value.trim();if(!PRF){$('pmsg').textContent='Indiquez comment le client a validé.';return}if((modOf(c,'fa').o||{}).cmdreq&&!cc){$('pmsg').textContent='Ce client exige son numéro de commande.';return}
   const o={port:pr.port,id:Date.now(),no:'BC-'+String(ONUM++).padStart(5,'0'),date:new Date().toLocaleDateString('fr-FR'),cref:pr.cref,cnom:pr.cnom,liv:pr.liv,l:pr.l.map(x=>({...x})),st:0,ech:pr.ech,note:pr.note,src:'Proposition '+pr.no,cmdcli:cc||undefined,prop:pr.no};
   O.unshift(o);pr.st='validée';pr.mode=PRF;pr.bc=o.no;pr.cmdcli=cc;pr.hist.push({at:nowFr(),t:'Validée ('+PRMODE[PRF]+'), commande '+o.no});PRF=null;OSEL=o.id;OVIEW=0;renderCmd()}}
+function encoursOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');let tot=0,ech=0,n=0;
+ O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).forEach(o=>{const t=totals(o).ttc-(o.avs||[]).reduce((s,a)=>s+(avHT(a)*1.055),0);tot+=t;n++;const m=String(o.ech||'').match(/(\d\d)\/(\d\d)\/(\d{4})/);if(m&&(m[3]+m[2]+m[1])<td)ech+=t});
+ const lmb=+cv(c,'encours_lmb')||0;return{tot:tot+lmb,ech,n,lmb}}
+function encoursHtml(c){const e=encoursOf(c);if(e.tot<0.01)return '<span class="pend g">✓ À jour de ses règlements</span>';
+ return `<span class="pend ${e.ech>0.01?'':'n'}" style="${e.ech>0.01?'color:#b3261e':''}">Encours : ${eur(e.tot)} TTC non réglé${e.ech>0.01?` dont ${eur(e.ech)} échu`:''}${e.lmb?` (dont ${eur(e.lmb)} repris de LMB)`:''}</span>`}
 const DOCNAME=['Bon de commande','Bon de préparation','Bon de livraison','Facture'];
 let MAILPOP=null,ONOSEND=false,PRS=[],PNUM=1,PRF=null;
 const SIGN="Snack & Moi\n191, chemin d'Ihintzia\n64310 Saint Pée sur Nivelle\nFrance\nwww.snack-et-moi.fr";
