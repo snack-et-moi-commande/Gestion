@@ -132,7 +132,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 </style>
 <section id="v-cli" hidden>
 <div class="bar" id="cseg"><button class="chip" aria-pressed="true" data-seg="B2B">Clients pros (B2B)</button><button class="chip" aria-pressed="false" data-seg="B2C">Particuliers (B2C)</button><button class="chip" aria-pressed="false" data-seg="COM">Commerciaux</button><button class="chip" aria-pressed="false" data-seg="FOU">Fournisseurs</button></div><div class="facts" id="cfacts"></div>
-<div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><select id="cs" aria-label="Secteur"><option value="">Tous les secteurs</option></select><select id="cg" aria-label="Grille"><option value="">Toutes les grilles</option></select></div>
+<div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><label id="crl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cr"> En retard de paiement</label></div>
 <p class="note" id="cnote"></p>
 <div id="cbulk"></div>
 <div class="grid"><div class="list" id="clist"></div><div id="cfiche"></div></div>
@@ -514,18 +514,18 @@ const ibanOk=v=>{const x=String(v).replace(/\s+/g,'').toUpperCase();if(!/^[A-Z]{
 function renderCli(){
  if(!C.length){$('clist').innerHTML='<p class="note">Chargement des clients…</p>';return}
  document.querySelectorAll('#cseg .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seg===CSEG));
- $('cbulk').innerHTML='';if(CSEG==='COM'||CSEG==='FOU'){$('cs').style.display=$('cg').style.display='none';$('cnew').style.display=CSEG==='COM'?'':'none';$('cnew').textContent='+ Nouveau commercial';$('cq').placeholder='Chercher un commercial…';renderOthers();return}
+ $('cbulk').innerHTML='';if(CSEG==='COM'||CSEG==='FOU'){$('crl').style.display='none';$('cnew').style.display=CSEG==='COM'?'':'none';$('cnew').textContent='+ Nouveau commercial';$('cq').placeholder='Chercher un commercial…';renderOthers();return}
  $('cnew').style.display='';$('cnew').textContent='+ Nouveau client';$('cq').placeholder='Chercher un client, une ville, un contact…';
  const CS=C.filter(c=>c.cat===CSEG);
- $('cs').style.display=$('cg').style.display=CSEG==='B2B'?'':'none';
+ $('crl').style.display=CSEG==='B2B'?'':'none';
  $('cnote').textContent=CSEG==='B2B'?'Clients professionnels de l\'export LMB du 19/12/2026. Secteur proposé d\'après le code postal, à corriger. Les modifications restent dans cette page.':'Particuliers (commandes Shopify, futur magasin) : e-mail et accord pour les e-mailings, promotions et carte de fidélité. Les modifications restent dans cette page.';
  if(CSEG==='B2C'){const wm=CS.filter(c=>c.mail).length,op=CS.filter(c=>cv(c,'optin')==='Oui'||cv(c,'optin')===true).length;
   $('cfacts').innerHTML=`<div class="fact"><strong>${CS.length}</strong><span>particuliers</span></div><div class="fact"><strong>${wm}</strong><span>avec une adresse e-mail</span></div><div class="fact hi"><strong>${op}</strong><span>ont accepté les e-mailings (à recueillir)</span></div>`;}
  else{const n=CS.length,orig=CS.filter(c=>cv(c,'grille')==='Tarif BtoB origine').length,nr=CS.filter(c=>!REG.slice(1).includes(cv(c,'regl2')||'')).length;
  $('cfacts').innerHTML=`<div class="fact"><strong>${n}</strong><span>clients professionnels</span></div><div class="fact"><strong>${orig}</strong><span>au tarif « origine » (2,44 €)</span></div><div class="fact hi"><strong>${nr}</strong><span>sans mode de règlement défini (LMB : « au choix du client »)</span></div><div class="fact"><strong>${C.filter(c=>c.pays==='Espagne').length}</strong><span>clients en Espagne</span></div>`;}
- const q=$('cq').value.toLowerCase(),fs=$('cs').value,fg=$('cg').value;
- const L=CS.filter(c=>(CSEG==='B2C'||!fs||cv(c,'sect')===fs)&&(!fg||cv(c,'grille')===fg)&&(c.nom+' '+c.ville+' '+c.contact+' '+c.cp+' '+c.ref).toLowerCase().includes(q));
- $('clist').innerHTML=L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat==='B2B'?' · '+esc(cv(c,'sect')):(c.mail?' · '+esc(c.mail):'')}</small></span><span class="num"><small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small></span></button>`).join('')||'<p class="note">Aucun client.</p>';
+ const q=$('cq').value.toLowerCase(),fr=CSEG==='B2B'&&$('cr').checked,EC={};if(fr)CS.forEach(c=>{EC[c.ref]=echuOf(c)});
+ let L=CS.filter(c=>(!fr||EC[c.ref]>0.005)&&(c.nom+' '+c.ville+' '+c.contact+' '+c.cp+' '+c.ref).toLowerCase().includes(q));if(fr)L.sort((a,b)=>EC[b.ref]-EC[a.ref]);
+ $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat==='B2B'?' · '+esc(cv(c,'sect')):(c.mail?' · '+esc(c.mail):'')}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
  renderCFiche();
 }
 
@@ -683,7 +683,7 @@ $('v-cli').addEventListener('change',e=>{const t=e.target;if(t.dataset.ck){const
 $('cnew').onclick=()=>{if(CSEG==='COM'){const r='COM-'+(COMS.length+1);COMS.push({ref:r,nom:'',statut:'Agent commercial',taux:''});CSEL=r;renderCli();return}const n=C.length+1,ref='C-NOUV'+n;const t=today().split('-').reverse().join('/');C.unshift({ref,cat:CSEG,nom:'',cp:'',ville:'',pays:'France',adr:'',contact:'',tel:'',mail:'',tva:'',grille:CSEG==='B2B'?'Tarif BtoB':'Tarif BtoC',regl:'',ech:CSEG==='B2B'?'30 jours net':'Paiement à la facturation',cree:t,sect:CSEG==='B2B'?'Lundi':''});CE[ref]=CSEG==='B2B'?{regl2:REG[1]}:{};CSEL=ref;COPEN=true;$('cq').value='';renderCli()};
 $('cfiche').addEventListener('change',e=>{const t=e.target;if(t.dataset.mk){const m=COMS.find(x=>x.ref===CSEL);m[t.dataset.mk]=t.value;if(['statut','taux','siret','iban','nom'].includes(t.dataset.mk))setTimeout(renderOthers,0)}});
 $('cseg').onclick=e=>{const b=e.target.closest('[data-seg]');if(!b)return;CSEG=b.dataset.seg;CSEL=null;renderCli()};
-$('cq').oninput=renderCli;$('cs').onchange=renderCli;$('cg').onchange=renderCli;
+$('cq').oninput=renderCli;$('cr').onchange=renderCli;
 Promise.resolve(window.__C).then(d=>{C=d;Promise.resolve(window.__HIST).then(J=>{if(J){buildHist(J);if(!$('v-stat').hidden)showSsub()}}).catch(()=>{});
  // exemple fictif : 1 client d'Antton, 2 de Corentin, 2 factures réglées et 1 en attente
  const KC=['COM-1','COM-2','COM-2'];
@@ -695,7 +695,7 @@ Promise.resolve(window.__C).then(d=>{C=d;Promise.resolve(window.__HIST).then(J=>
   O.push({id:200,no:'BC-'+String(ONUM++).padStart(5,'0'),date:'07/12/2026',cref:c.ref,cnom:c.nom,l:L,st:3,port:0,cmdcli:'1111014',bl:'BL-'+String(BLNUM++).padStart(5,'0'),fa:'FA-2026-'+String(FANUM++).padStart(5,'0'),ech:'30 jours net, le 06/01/2027',fdate:'07/12/2026',com:'COM-1',ex:true})}}
  {const c=d.find(x=>x.ref==='C-00100');if(c){const L=[['01Euskadi-100 grs',24],['01Brebis-80 grs',24],['20TX_Jambon-80 grs',10],['20TX_Brebis-80 grs',10],['20TX_Nature-90 grs',10]].map(([r,q])=>{const a=A.find(x=>x.ref===r);return{ref:r,lib:a.lib,q,pu:priceFor(a,c),tva:a.tva||0.055,step:stepOf(a)}});
   O.unshift({id:100,no:'BC-'+String(ONUM++).padStart(5,'0'),date:'20/12/2026',cref:c.ref,cnom:c.nom,liv:null,l:L,st:0,port:0,ech:c.ech||'30 jours net',note:"1re commande de TXIPS au jambon sec Basque · Échantillon demandé (TXIPS Nature) · « X1 carton brebis » compris comme TXIPS Brebis, à confirmer",src:"par e-mail le 20/12/2026 (Nadège De Angelis, à l'attention d'Antton)"});navBadge()}}
-$('cs').innerHTML+=SECTS.map(x=>`<option value="${x}">${esc(SLAB[x])}</option>`).join('');$('cg').innerHTML+=[...new Set(d.map(c=>c.grille))].map(g=>`<option>${esc(g)}</option>`).join('');renderCli();renderCmd()}).catch(()=>{$('clist').innerHTML='<p class="note">Clients indisponibles dans cet aperçu.</p>'});
+renderCli();renderCmd()}).catch(()=>{$('clist').innerHTML='<p class="note">Clients indisponibles dans cet aperçu.</p>'});
 
 // ---------- Commandes ----------
 let EMIMP=null;let O=[],OSEL=null,OVIEW=0,OFIL=-1,ODRAFT=null,ONUM=1,BLNUM=1,FANUM=1;
@@ -940,6 +940,7 @@ function renderProp(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),op
 function encoursOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');let tot=0,ech=0,n=0;
  O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).forEach(o=>{const t=totals(o).ttc-(o.avs||[]).reduce((s,a)=>s+(avHT(a)*1.055),0);tot+=t;n++;const m=String(o.ech||'').match(/(\d\d)\/(\d\d)\/(\d{4})/);if(m&&(m[3]+m[2]+m[1])<td)ech+=t});
  const lmb=+cv(c,'encours_lmb')||0,le=+cv(c,'encours_lmb_echu')||0;return{tot:tot+lmb,ech:ech+le,n:n+(cv(c,'encours_lmb_fac')||[]).length,lmb,fac:cv(c,'encours_lmb_fac')||[],le:cv(c,'encours_lmb_le')||''}}
+function echuOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');return (cv(c,'encours_lmb_fac')||[]).filter(f=>f.ech&&dIso(f.ech)<td).reduce((s,f)=>s+f.m,0)+O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).filter(o=>{const m=String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/);return m&&dIso(m[0])<td}).reduce((s,o)=>s+totals(o).ttc,0)}
 function encoursHtml(c){const e=encoursOf(c),td=new Date().toISOString().slice(0,10).replace(/-/g,'');
  const F=[...e.fac.map(f=>({no:f.no,m:f.m,ech:f.ech})),...O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).map(o=>({no:o.fa,m:totals(o).ttc,ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||''}))].map(f=>({...f,ex:!!f.ech&&dIso(f.ech)<td})).sort((a,b)=>(b.ex-a.ex)||dIso(a.ech).localeCompare(dIso(b.ech)));
  if(!F.length)return '<span class="pend g">✓ À jour de ses règlements</span>';
