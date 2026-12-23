@@ -943,13 +943,47 @@ function encoursOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g
 const BLOQ_N=2,isDir=()=>(document.body.dataset.role||'direction')==='direction';
 function nEchues(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');return (cv(c,'encours_lmb_fac')||[]).filter(f=>f.ech&&dIso(f.ech)<td).length+O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).filter(o=>{const m=String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/);return m&&dIso(m[0])<td}).length}
 function bloqHtml(c){const n=nEchues(c);if(n<BLOQ_N)return '';return `<div role="alert" style="margin:8px 0;padding:10px 12px;border:2px solid #e53935;border-radius:10px;color:#e53935;font-weight:600">⚠️ Attention : ${n} factures échues non réglées.<div style="font-weight:400;font-size:14px">Vérifier avant de prendre une nouvelle commande.</div></div>`}
+function relanceFac(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');return [...(cv(c,'encours_lmb_fac')||[]).map(f=>({no:f.no,date:f.date,m:f.m,ech:f.ech})),...O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).map(o=>({no:o.fa,date:o.date,m:totals(o).ttc,ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||''}))].map(f=>({...f,ex:!!f.ech&&dIso(f.ech)<td})).sort((a,b)=>(b.ex-a.ex)||dIso(a.ech).localeCompare(dIso(b.ech)))}
+function relanceText(c){const F=relanceFac(c),E=F.filter(f=>f.ex),N=F.filter(f=>!f.ex),l=f=>`- Facture ${f.no} du ${f.date} : ${eur(f.m)} TTC, échéance ${f.ech||'—'}`,sum=a=>a.reduce((s,f)=>s+f.m,0),nom=window.__MENOM||'';
+ return{subject:`Snack & Moi – factures en attente de règlement`,body:`Bonjour,
+
+Sauf erreur de notre part, voici la situation de votre compte chez Snack & Moi :
+
+${E.length?`FACTURES ÉCHUES (${eur(sum(E))}) :
+${E.map(l).join('\n')}
+
+`:''}${N.length?`Factures non échues, pour information (${eur(sum(N))}) :
+${N.map(l).join('\n')}
+
+`:''}Total restant dû : ${eur(sum(F))} TTC.
+
+${E.length?'Merci de bien vouloir procéder au règlement des factures échues. Si le paiement est déjà parti, merci de ne pas tenir compte de ce message.\n\n':''}Je reste à votre disposition pour toute question.
+
+Bien cordialement,
+${nom?nom+'\n':''}Snack & Moi`}}
+function relanceOpen(ref){const c=C.find(x=>x.ref===ref);if(!c)return;const M=mailsOf(c);let to=M.length?[(M.find(x=>x[0]==='Comptabilité')||M[0])[1]]:[];
+ const dlg=document.createElement('dialog');dlg.style.cssText='max-width:560px;width:94vw;border:0;border-radius:14px;padding:16px;color:var(--ink);background:var(--bg,#fff)';document.body.appendChild(dlg);
+ const draw=()=>{const m=relanceText(c),cand=M.filter(x=>!to.some(t=>t.toLowerCase()===x[1].toLowerCase()));
+  dlg.innerHTML=`<h3 style="margin:0 0 8px">Relance – ${esc(cv(c,'nom'))}</h3><div class="note">Destinataires</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0">${to.map((t,i)=>`<span class="habit" style="display:inline-flex;gap:6px;align-items:center">${esc(t)} <button type="button" data-rx="${i}" aria-label="Retirer ${esc(t)}" style="border:0;background:none;color:inherit;cursor:pointer">✕</button></span>`).join('')||'<span class="low">Aucun destinataire</span>'}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${cand.map(x=>`<button type="button" class="habit" data-ra="${esc(x[1])}">+ ${esc(x[0])} (${esc(x[1])})</button>`).join('')}</div>
+  <div style="display:flex;gap:6px;margin-top:6px"><input id="rlmail" type="email" placeholder="Autre adresse e-mail" style="flex:1"><button type="button" class="go sec" id="rladd" style="width:auto">Ajouter</button></div>
+  <div class="note" style="margin-top:10px">Message (modifiable dans votre messagerie)</div><pre style="white-space:pre-wrap;font:inherit;font-size:13.5px;max-height:38vh;overflow:auto;border:1px solid #8884;border-radius:8px;padding:8px;margin:4px 0">${esc(m.body)}</pre>
+  <div class="two"><button type="button" class="go sec" id="rlno">Annuler</button><button type="button" class="go" id="rlgo" ${to.length?'':'disabled'}>Ouvrir dans ma messagerie</button></div>`;
+  dlg.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{to.splice(+b.dataset.rx,1);draw()});
+  dlg.querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{to.push(b.dataset.ra);draw()});
+  dlg.querySelector('#rladd').onclick=()=>{const v=dlg.querySelector('#rlmail').value.trim();if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)&&!to.includes(v)){to.push(v);draw()}};
+  dlg.querySelector('#rlno').onclick=()=>{dlg.close();dlg.remove()};
+  dlg.querySelector('#rlgo').onclick=()=>{const e=(CE[c.ref]??={});e.relances=[...(cv(c,'relances')||[]),{le:new Date().toLocaleDateString('fr-FR'),par:window.__MENOM||'',to:[...to]}];
+   location.href=`mailto:${to.join(',')}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;dlg.close();dlg.remove();document.body.dispatchEvent(new Event('change',{bubbles:true}));if(typeof renderCli==='function')try{renderCli()}catch(x){}}};
+ draw();dlg.showModal()}
+window.relanceOpen=relanceOpen;
 function echuOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');return (cv(c,'encours_lmb_fac')||[]).filter(f=>f.ech&&dIso(f.ech)<td).reduce((s,f)=>s+f.m,0)+O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).filter(o=>{const m=String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/);return m&&dIso(m[0])<td}).reduce((s,o)=>s+totals(o).ttc,0)}
 function encoursHtml(c){const e=encoursOf(c),td=new Date().toISOString().slice(0,10).replace(/-/g,'');
  const F=[...e.fac.map(f=>({no:f.no,m:f.m,ech:f.ech})),...O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).map(o=>({no:o.fa,m:totals(o).ttc,ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||''}))].map(f=>({...f,ex:!!f.ech&&dIso(f.ech)<td})).sort((a,b)=>(b.ex-a.ex)||dIso(a.ech).localeCompare(dIso(b.ech)));
   const ech=F.filter(f=>f.ex).reduce((s,f)=>s+f.m,0),tot=F.reduce((s,f)=>s+f.m,0),id='enc'+Math.random().toString(36).slice(2,7);
  return `<span style="font-weight:600;color:${ech>0.005?'#e53935':'#2e9e48'}">${ech>0.005?'Échu : '+eur(ech):F.length?'Pas de retard de paiement':'✓ À jour de ses règlements'}</span>${F.length?`<span style="white-space:nowrap"> · Encours : <b>${eur(tot)}</b> (${F.length} facture${F.length>1?'s':''})</span>`:''} <button type="button" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:0 10px;min-height:28px;font-size:17px;line-height:1;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer" aria-expanded="false" aria-label="Détail des factures non réglées" onclick="const d=document.getElementById('${id}');d.hidden=!d.hidden;this.textContent=d.hidden?'+':'−';this.setAttribute('aria-expanded',!d.hidden)">+</button>
  <div id="${id}" hidden style="margin-top:6px;font-size:14px">${F.map(f=>`<div style="color:${f.ex?'#e53935':'var(--ink)'};display:flex;gap:10px;justify-content:space-between;padding:2px 0;border-bottom:1px solid #8883"><span>Facture ${esc(f.no)}</span><span>${eur(f.m)}</span><span>${f.ex?'Échue':'Non échue'}${f.ech?' · '+esc(f.ech):''}</span></div>`).join('')}
- ${F.length?`<div style="padding-top:4px;font-weight:600">Total non réglé : ${eur(tot)} TTC</div>`:'<div>Aucune facture en attente de règlement, ni échue ni à échoir.</div>'}${e.lmb||!F.length?`<div class="note">Factures LMB : situation au ${esc(e.le||'22/12/2026')}</div>`:''}</div>`}
+ ${F.length?`<div style="padding-top:4px;font-weight:600">Total non réglé : ${eur(tot)} TTC</div><button type="button" class="go sec" style="margin-top:8px" onclick="relanceOpen('${esc(c.ref)}')">✉️ Relancer le client par e-mail</button>${(cv(c,'relances')||[]).length?`<div class="note">Dernière relance : ${esc(cv(c,'relances').slice(-1)[0].le)} par ${esc(cv(c,'relances').slice(-1)[0].par||'?')}</div>`:''}`:'<div>Aucune facture en attente de règlement, ni échue ni à échoir.</div>'}${e.lmb||!F.length?`<div class="note">Factures LMB : situation au ${esc(e.le||'22/12/2026')}</div>`:''}</div>`}
 const DOCNAME=['Bon de commande','Bon de préparation','Bon de livraison','Facture'];
 let MAILPOP=null,ONOSEND=false,PRS=[],PNUM=1,PRF=null;
 const SIGN="Snack & Moi\n191, chemin d'Ihintzia\n64310 Saint Pée sur Nivelle\nFrance\nwww.snack-et-moi.fr";
@@ -1537,7 +1571,7 @@ async function enter(session){
  const r=data&&data.role;const msg=document.getElementById('lg-msg');
  if(r==='production'){msg.innerHTML='Ce compte est celui du labo : utilisez <a href="https://snack-et-moi-commande.github.io/Production/">l\'outil de production</a>.';await SB.auth.signOut();return}
  if(!['direction','commercial_plus','commercial'].includes(r)){msg.textContent=error?error.message:"Ce compte n'a pas encore d'accès à la gestion.";await SB.auth.signOut();return}
- ME.role=r;ME.nom=data.nom;ME.comId=data.commercial_id;document.body.dataset.role=r;
+ ME.role=r;ME.nom=data.nom;window.__MENOM=data.nom;ME.comId=data.commercial_id;document.body.dataset.role=r;
  try{await startApp()}catch(e){document.getElementById('login').innerHTML=`<div class="card" style="padding:22px;color:#b3261e">Erreur au chargement : ${String(e.message).replace(/</g,'&lt;')}</div>`}}
 document.addEventListener('DOMContentLoaded',()=>{
  let started=false;const go=s=>{if(started||!s)return;started=true;if(window.SET_PWD){document.getElementById('lg-form').style.display='none';document.getElementById('pw-form').style.display='block';return}enter(s)};
