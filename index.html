@@ -742,7 +742,12 @@ const totals=o=>{const prod=o.l.reduce((s,x)=>s+x.q*x.pu,0),port=o.port||0,base=
  const tv=Object.entries(base).map(([r,b])=>({r:+r,b,t:Math.round(b*r*100)/100})).sort((a,b)=>a.r-b.r),tva=tv.reduce((s,x)=>s+x.t,0),ht=prod+port;return{prod,port,ht,tva,tv,ttc:ht+tva,cart:o.l.reduce((s,x)=>s+x.q/(x.step||1),0)}};
 document.addEventListener('change',e=>{if(e.target.id==='onosend'){ONOSEND=e.target.checked;renderCmd()}});
 function navBadge(){const n=O.filter(o=>o.st<2).length,b=document.querySelector('nav [data-v="cmd"]');if(!b)return;b.classList.toggle('alert',n>0);b.innerHTML='Documents'+(n?` <span class="nb" aria-label="${n} commande${n>1?'s':''} à préparer">${n}</span>`:'');b.title=n?`${n} commande${n>1?'s':''} à préparer`:''}
-function renderCmd(){setTimeout(navBadge,0);
+let RCSIG='';
+function renderCmd(){const sig=[typeof OSEL!=='undefined'?OSEL:'',typeof ODRAFT!=='undefined'&&ODRAFT?(ODRAFT.cref||'new')+(ODRAFT.prop?'p':''):'',typeof OVIEW!=='undefined'?OVIEW:'',typeof OEDIT!=='undefined'&&OEDIT?'e':'',typeof ORET!=='undefined'&&ORET?'r':''].join('|');
+ const keep=sig===RCSIG,y=window.scrollY,pn=document.getElementById('opane'),py=pn?pn.scrollTop:0,fi=pn&&pn.querySelector('.fiche'),fy=fi?fi.scrollTop:0;
+ renderCmd0();RCSIG=sig;
+ if(keep){window.scrollTo(0,y);const p2=document.getElementById('opane');if(p2){p2.scrollTop=py;const f2=p2.querySelector('.fiche');if(f2)f2.scrollTop=fy}}}
+function renderCmd0(){setTimeout(navBadge,0);
  const DT=['Commande','Préparation','Bon de livraison','Facture','Avoir'];
  $('ofil').innerHTML=`<label class="sw" style="margin:0 8px 0 0"><input type="checkbox" id="onosend" ${ONOSEND?'checked':''}> Pas encore envoyés</label>`+`<button class="chip" aria-pressed="${OFIL===9}" data-f="9">Propositions${PRS.filter(x=>/envoy/.test(x.st)).length?' · '+PRS.filter(x=>/envoy/.test(x.st)).length:''}</button>`+['Tous',...DT.map(x=>x==='Préparation'?'Préparations':x==='Bon de livraison'?'Bons de livraison':x+'s')].map((x,i)=>`<button class="chip" aria-pressed="${OFIL===i-1}" data-f="${i-1}">${x}</button>`).join('');
  const q=($('oq').value||'').toLowerCase();
@@ -881,7 +886,8 @@ function renderEmImp(p){const E=EMIMP;
   const q={};r.L.forEach(l=>{const a=A.find(x=>x.ref===l.ref);if(!a||!l.q)return;q[a.ref]=(q[a.ref]||0)+(l.unit==='carton'?l.q*stepOf(a):l.q)});
   ODRAFT={cref:r.cref,q,note:r.note,src:'par e-mail le '+new Date().toLocaleDateString('fr-FR')};EMIMP=null;renderCmd()};
 }
-function renderDraft(p){
+function renderDraft(p){const f=p&&p.querySelector('.fiche'),fy=f?f.scrollTop:0,y=window.scrollY;renderDraft0(p);const f2=p&&p.querySelector('.fiche');if(f2&&fy)f2.scrollTop=fy;if(y)window.scrollTo(0,y)}
+function renderDraft0(p){
  const d=ODRAFT, c=C.find(x=>x.ref===d.cref);
  if(!c){p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><h2>${d.prop?'Nouvelle proposition de commande':'Nouvelle commande'}</h2><p class="note">Choisissez le client : seuls les comptes ouverts apparaissent (grille fixée et coordonnées bancaires complètes, ou dérogation de la direction).</p><input id="ocq" type="search" placeholder="Chercher un client…" aria-label="Chercher un client" style="width:100%"><div class="list" id="ocl2" style="margin-top:8px"></div></div>`;
   const draw=()=>{const q=$('ocq').value.toLowerCase();$('ocl2').innerHTML=C.filter(x=>isOpen(x)&&(cv(x,'nom')+' '+cv(x,'ville')).toLowerCase().includes(q)).slice(0,30).map(x=>`<button class="row" data-pick="${esc(x.ref)}"><span><b>${esc(cv(x,'nom'))}</b><br><small>${esc(cv(x,'ville'))} · ${esc(cv(x,'grille'))}</small></span></button>`).join('')};
@@ -934,7 +940,8 @@ const mailsOf=c=>[['Acheteur',cv(c,'ach_m')],['Comptabilité',cv(c,'cpt_m')],['D
 async function propShare(pr,c){const m=propText(pr,c);const to=(pr.to||[]).join(',');
  if(!to){try{if(navigator.share){await navigator.share({title:m.subject,text:m.body});return true}}catch(e){if(e&&e.name==='AbortError')return false}}
  location.href=`mailto:${to}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;return true}
-function renderProp(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),open=!/valid|refus/.test(pr.st);
+function renderProp(p,pr){const f=p&&p.querySelector('.fiche'),same=p&&p.dataset.pr===String(pr.no),fy=f&&same?f.scrollTop:0;renderProp0(p,pr);if(p)p.dataset.pr=pr.no;const f2=p&&p.querySelector('.fiche');if(f2&&fy)f2.scrollTop=fy}
+function renderProp0(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),open=!/valid|refus/.test(pr.st);
  if(!pr.to){const M=mailsOf(c);pr.to=M.length?[(M.find(x=>x[0]==='Acheteur')||M[0])[1]]:[]}
  const cand=mailsOf(c).filter(x=>!pr.to.some(t=>t.toLowerCase()===x[1].toLowerCase()));
  p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><div class="sub">Proposition de commande · ${esc(pr.no)} · ${esc(pr.date)}</div><h2>${esc(pr.cnom)}</h2>
