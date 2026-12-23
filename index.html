@@ -45,6 +45,33 @@ svg.ch text{font:12px Inter,system-ui,sans-serif;fill:#555}svg.ch .val{fill:#191
 .kp5{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.st.n{background:#e3eefc;color:#1a5fb0}
 .viz-root .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .row small.nprod,.nprod{color:#1a5fb0;font-weight:700}
+
+
+header{position:relative}
+header .who{position:absolute;top:12px;right:16px;font-size:12px;color:#ffffffb3;display:flex;gap:4px;align-items:center}
+header .who button.link{background:none;border:0;color:#fff;text-decoration:underline;padding:0;font-size:12px;cursor:pointer;min-height:0}
+@media(max-width:700px){
+ #v-cmd .bar:first-child #onewp{flex:1 1 100%}
+ #v-cmd .bar:first-child #onew,#v-cmd .bar:first-child #omail{flex:1 1 40%}
+ #v-cmd .bar:first-child .btn{min-height:44px;padding:8px 10px;font-size:15px}
+ header .who{top:16px;right:12px}
+}
+/* --- Téléphone --- */
+input[type=checkbox],input[type=radio]{width:20px;height:20px;padding:0;margin:0 6px 0 0;flex:none;vertical-align:middle;accent-color:#2bbf72}
+label.sw{display:inline-flex;align-items:center;white-space:nowrap}
+@media(max-width:700px){
+ header .tag{display:none}
+ header h1{font-size:22px}
+ nav[role=tablist]{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ nav[role=tablist]::-webkit-scrollbar{display:none}
+ nav[role=tablist] button{flex:0 0 auto;white-space:nowrap;font-size:15px;padding:8px 12px}
+ main>p.note:first-child{display:none}
+ #ofil{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;scrollbar-width:none}
+ #ofil::-webkit-scrollbar{display:none}
+ #ofil .chip{flex:0 0 auto;white-space:nowrap;min-height:34px;padding:5px 12px;font-size:14px}
+ #ofil label.sw{flex:0 0 auto;font-size:14px}
+ .go{font-size:16px}
+}
 #sync.ok{color:#1f6b4f}#sync.w{color:#8a5a00}#sync.ko{color:#b3261e;font-weight:700}
 </style></head><body>
 <div id="login" style="position:fixed;inset:0;background:#f4f4f2;z-index:9999;display:flex;align-items:center;justify-content:center;font:15px system-ui,sans-serif">
@@ -1613,7 +1640,7 @@ async function startApp(){
  ONUM=maxNum([...O.map(o=>o.no),...O.map(o=>o.prop)],/BC-(\d+)/)+1;BLNUM=maxNum(O.map(o=>o.bl),/BL-(\d+)/)+1;FANUM=maxNum(O.map(o=>o.fa),new RegExp('FA-'+Y+'-(\\d+)'))+1;PNUM=maxNum(PRS.map(p=>p.no),/PR-(\d+)/)+1;
  snapshot();
  document.getElementById('login').style.display='none';
- document.querySelector('header')?.insertAdjacentHTML('beforeend',`<span class="note" style="margin-left:auto;font-size:12.5px">${ME.nom} · <span id="sync">✓ À jour</span> · <button class="link" id="lg-out" type="button">se déconnecter</button></span>`);
+ document.querySelector('header')?.insertAdjacentHTML('beforeend',`<span class="who">${ME.nom} · <span id="sync">✓ À jour</span> · <button class="link" id="lg-out" type="button">se déconnecter</button></span>`);
  document.getElementById('lg-out').onclick=async()=>{await sync();await SB.auth.signOut();location.reload()};
  const cur=document.querySelector('[data-v][aria-selected=true]')||document.querySelector('[data-v]');if(cur)cur.click();
  ['click','change','input','keyup'].forEach(ev=>document.addEventListener(ev,later,true));
