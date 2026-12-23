@@ -773,7 +773,7 @@ function renderCmd(){setTimeout(navBadge,0);
  const fac=cv(c,'fac')||'cpt', facMail=cv(c,fac+'_m')||(fac==='ach'?c.mail:'')||'';
  const docs=[
   ()=>`${head('Bon de commande',o.no,1)}${lines(false)}${tot}<p class="note">Franco ${t.prod>=200||t.cart>=7?'atteint':'non atteint (200 € HT ou 7 cartons)'} · grille ${esc(cv(c,'grille')||'')}${o.note?`<br><b>Remarque :</b> ${esc(o.note)}`:''}${o.src?`<br>Commande reçue ${esc(o.src)}`:''}</p>`,
-  ()=>`<div class="scrqr" data-qr="${esc(qrText(o,1))}" title="QR code du bon de préparation"></div>${head('Bon de préparation',o.no,1)}<p class="note">Lot proposé : le plus ancien en stock (FIFO). Le scan du QR code en préparation remplacera ce choix ; ici, changez le lot dans la liste.</p>${lines(true)}`,
+  ()=>`<div class="scrqr" data-qr="${esc(qrText(o,1))}" title="QR code du bon de préparation"></div>${head('Bon de préparation',o.no,1)}${o.st===1?`<p class="noprint" style="margin:6px 0 10px"><button type="button" class="go" style="max-width:420px" onclick="prepOpen(${o.id})">📷 Préparer en scannant</button></p>`:''}<p class="note">Lot proposé : le plus ancien en stock (FIFO). Avec « Préparer en scannant », le lot lu sur chaque étiquette remplace ce choix ; sinon, changez le lot dans la liste.</p>${lines(true)}`,
   ()=>`<div class="scrqr" data-qr="${esc(qrText(o,2))}" title="QR code du bon de livraison"></div>${head('Bon de livraison',o.bl,1)}${lines(true)}<p class="note">Stock principal diminué des quantités livrées.</p>`,
   ()=>`${head('Facture',o.fa)}${lines(true)}${tot}<p class="note">${lv?`Livraison : ${esc(livTxt(lv))}<br>`:''}Échéance : ${esc(o.ech)} · règlement : ${esc(cv(c,'regl2')||'à renseigner sur la fiche client')}<br>Envoi par e-mail à : ${esc(facMail||'adresse de facturation à renseigner sur la fiche client')}<br>Commercial : ${esc((COMS.find(m=>m.ref===(o.com??cv(c,'com')))||{}).nom||'aucun')}</p>`];
  const act=V===o.st?['Envoyer en préparation','Valider la préparation et éditer le BL','Facturer',''][o.st]:'';
@@ -981,6 +981,56 @@ function relanceOpen(ref){const c=C.find(x=>x.ref===ref);if(!c)return;const M=ma
    dlg.querySelector('#rlmsg').textContent=ok?'Message copié (destinataires, objet et texte) : collez-le dans un nouvel e-mail.':'Copie impossible ici : sélectionnez le texte ci-dessus.';if(ok)trace()}};
  draw();dlg.showModal()}
 window.relanceOpen=relanceOpen;
+// ---------- Préparation par scan (QR étiquettes : …/Q/<RÉF>.<LOT> ; code-barres EAN = 1 unité)
+let PREP=null;
+function prepParse(t){t=String(t||'').trim();let m=t.match(/\/q\/([^?#\s]+)\s*$/i)||t.match(/\/q\/\?([^#\s]+)\s*$/i);
+ if(m){let s=m[1];try{s=decodeURIComponent(s)}catch(e){}const i=s.lastIndexOf('.'),ref=i>0?s.slice(0,i):s,lot=i>0?s.slice(i+1):'';
+  const a=A.find(x=>String(x.ref).toLowerCase()===ref.toLowerCase());return{a,lot,kind:'qr',code:ref}}
+ const e=t.replace(/\D/g,'');if(e.length===13||e.length===8){const a=A.find(x=>x.ean===e);return{a,lot:'',kind:'ean',code:e}}
+ return{a:null,lot:'',kind:'?',code:t}}
+function prepBeep(ok){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=ok?1400:300;o.connect(g);g.connect(c.destination);g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.12:.35))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?60:[80,60,80])}catch(e){}}
+function prepScan(t){if(!PREP)return;const now=Date.now();if(t===PREP.last&&now-PREP.lastT<2000)return;PREP.last=t;PREP.lastT=now;
+ const o=O.find(x=>x.id===PREP.id),r=prepParse(t);let msg,ok=true;
+ if(!r.a){ok=false;msg=`Code non reconnu : ${t.slice(0,60)}`;PREP.extra.push({lib:'Code inconnu : '+t.slice(0,40),q:1})}
+ else{const j=o.l.findIndex(x=>x.ref===r.a.ref),n=r.kind==='qr'?(r.a.col||1):1;
+  const lot=r.lot||(o.l[j]||{}).lot||((lotsOf(r.a).slice(-1)[0]||{}).lot)||'';
+  if(j<0){ok=false;msg=`${r.a.lib} : pas sur ce bon de préparation`;const e=PREP.extra.find(x=>x.ref===r.a.ref);e?e.q+=n:PREP.extra.push({ref:r.a.ref,lib:r.a.lib,q:n})}
+  else{const s=PREP.sc[j];s.n+=n;s.lots[lot]=(s.lots[lot]||0)+n;PREP.hist.push({j,n,lot});
+   msg=`+${n} ${r.a.lib}${lot?' · lot '+lot:''} (${s.n}/${o.l[j].q})`;if(s.n>o.l[j].q){ok=false;msg+=' — en trop !'}}}
+ PREP.msg={t:msg,ok};prepBeep(ok);prepDraw()}
+function prepIssues(o){const I=[];o.l.forEach((x,j)=>{const n=PREP.sc[j].n;if(n<x.q)I.push(`Il manque ${x.q-n} × ${x.lib} (${n}/${x.q})`);if(n>x.q)I.push(`${n-x.q} en trop : ${x.lib} (${n}/${x.q})`)});
+ PREP.extra.forEach(e=>I.push(`Pas sur le bon : ${e.lib} (${e.q})`));return I}
+function prepDraw(){const o=O.find(x=>x.id===PREP.id),ov=document.getElementById('prepov');if(!o||!ov)return;
+ if(PREP.fin){const I=prepIssues(o);ov.querySelector('#prepbody').innerHTML=`<h3 style="margin:4px 0 8px">${I.length?'⚠️ Attention':'✅ Préparation complète'}</h3>${I.length?`<ul style="color:#e53935;font-weight:600;padding-left:18px">${I.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="note">En validant, le bon de livraison et la facture reprendront les quantités réellement scannées.</p>`:'<p>Tout correspond au bon de préparation.</p>'}
+  <div class="two"><button type="button" class="go sec" onclick="prepFin(false)">Corriger</button><button type="button" class="go" onclick="prepValid()">${I.length?'Valider quand même':'Valider'} : éditer le BL</button></div>`;return}
+ ov.querySelector('#prepbody').innerHTML=`${PREP.msg?`<div role="status" style="padding:8px 10px;border-radius:8px;margin:6px 0;font-weight:600;background:${PREP.msg.ok?'#2e9e4822':'#e5393522'};color:${PREP.msg.ok?'var(--ink)':'#e53935'}">${esc(PREP.msg.t)}</div>`:''}
+  <div style="display:flex;gap:6px;margin:6px 0"><input id="prepin" placeholder="Code (douchette ou saisie) puis Entrée" style="flex:1" autocomplete="off"><button type="button" class="go sec" style="width:auto" onclick="const i=document.getElementById('prepin');if(i.value.trim()){prepScan(i.value);i.value=''}">OK</button></div>
+  <table style="width:100%">${o.l.map((x,j)=>{const s=PREP.sc[j],a=A.find(y=>y.ref===x.ref)||{},st=s.n===x.q?'✅':s.n>x.q?'⚠️':'';return `<tr style="${s.n>x.q?'color:#e53935':''}"><td>${st} ${esc(x.lib)}<div class="note">${Object.entries(s.lots).filter(e=>e[1]).map(([l,q])=>'lot '+esc(l||'?')+' : '+q).join(' · ')||'—'}</div></td><td class="num" style="white-space:nowrap;font-weight:700">${s.n} / ${x.q}</td>
+   <td style="white-space:nowrap"><button type="button" class="habit" aria-label="Retirer 1 ${esc(x.lib)}" onclick="prepAdj(${j},-1)">−</button> <button type="button" class="habit" aria-label="Confirmer 1 ${esc(x.lib)} à la main" onclick="prepAdj(${j},1)">+1</button>${(a.col||1)>1?` <button type="button" class="habit" onclick="prepAdj(${j},${a.col})">+${a.col}</button>`:''}</td></tr>`}).join('')}</table>
+  ${PREP.extra.length?`<p style="color:#e53935;font-weight:600;margin:8px 0 2px">Scannés mais pas sur le bon :</p>${PREP.extra.map((e,k)=>`<div style="color:#e53935">${esc(e.lib)} × ${e.q} <button type="button" class="habit" onclick="prepDelX(${k})">✕</button></div>`).join('')}`:''}
+  <button type="button" class="go" style="margin-top:12px" onclick="prepFin(true)">Préparation terminée</button>`;
+ const i=document.getElementById('prepin');if(i)i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){prepScan(i.value);i.value=''}}}
+function prepAdj(j,n){const o=O.find(x=>x.id===PREP.id),s=PREP.sc[j];if(n<0&&s.n<=0)return;const lot=o.l[j].lot||Object.keys(s.lots)[0]||'';
+ if(n<0){const k=Object.keys(s.lots).reverse().find(l=>s.lots[l]>0);if(k!=null)s.lots[k]+=n}else s.lots[lot]=(s.lots[lot]||0)+n;s.n+=n;PREP.msg=null;prepDraw()}
+async function prepCam(){const box=document.getElementById('prepcam');try{
+  await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.9/html5-qrcode.min.js');
+  const F=window.Html5QrcodeSupportedFormats;PREP.cam=new Html5Qrcode('prepcam',{formatsToSupport:[F.QR_CODE,F.EAN_13,F.EAN_8],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+  await PREP.cam.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>{const z=Math.floor(Math.min(w,h)*.8);return{width:z,height:z}}},t=>prepScan(t),()=>{})}
+ catch(e){box.innerHTML=`<p class="note" style="padding:10px">Caméra indisponible (autorisez la caméra pour ce site, ou vérifiez la connexion). Utilisez une douchette ou saisissez le code ci-dessous.</p>`}}
+async function prepClose(){try{if(PREP&&PREP.cam){await PREP.cam.stop();PREP.cam.clear()}}catch(e){}const ov=document.getElementById('prepov');if(ov)ov.remove();PREP=null}
+function prepOpen(id){const o=O.find(x=>x.id===id);if(!o)return;PREP={id,sc:o.l.map(()=>({n:0,lots:{}})),extra:[],hist:[],msg:null,fin:false};
+ const ov=document.createElement('div');ov.id='prepov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Préparation par scan');
+ ov.style.cssText='position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--ink);overflow:auto;padding:12px';
+ ov.innerHTML=`<div style="max-width:640px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Préparation ${esc(o.no)} · ${esc(o.cnom)}</b><button type="button" class="go sec" style="width:auto" onclick="prepClose()">Fermer</button></div>
+  <div id="prepcam" style="width:100%;max-width:420px;margin:8px auto;border-radius:10px;overflow:hidden;background:#000;min-height:120px"></div><div id="prepbody"></div></div>`;
+ document.body.appendChild(ov);prepDraw();prepCam()}
+function prepValid(){const o=O.find(x=>x.id===PREP.id);if(!o)return;
+ o.l.forEach((x,j)=>{const s=PREP.sc[j];if(x.qcmd==null)x.qcmd=x.q;x.q=s.n;const L=Object.entries(s.lots).filter(e=>e[1]>0);x.lots=Object.fromEntries(L);x.lot=L.map(e=>e[0]).filter(Boolean).join(', ')||x.lot});
+ o.manq=o.l.filter(x=>x.q===0).map(x=>({ref:x.ref,lib:x.lib,q:x.qcmd}));o.l=o.l.filter(x=>x.q>0);o.prepScan=new Date().toLocaleString('fr-FR');
+ o.bl='BL-'+String(BLNUM++).padStart(5,'0');o.l.forEach(x=>{SOLD[x.ref]=(SOLD[x.ref]||0)+x.q});o.st=2;OVIEW=2;
+ prepClose();render();document.body.dispatchEvent(new Event('change',{bubbles:true}))}
+function prepFin(v){PREP.fin=v;prepDraw()}function prepDelX(k){PREP.extra.splice(k,1);prepDraw()}
+Object.assign(window,{prepFin,prepDelX,prepOpen,prepScan,prepAdj,prepValid,prepClose,prepDraw});
 function echuOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');return (cv(c,'encours_lmb_fac')||[]).filter(f=>f.ech&&dIso(f.ech)<td).reduce((s,f)=>s+f.m,0)+O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).filter(o=>{const m=String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/);return m&&dIso(m[0])<td}).reduce((s,o)=>s+totals(o).ttc,0)}
 function encoursHtml(c){const e=encoursOf(c),td=new Date().toISOString().slice(0,10).replace(/-/g,'');
  const F=[...e.fac.map(f=>({no:f.no,m:f.m,ech:f.ech})),...O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).map(o=>({no:o.fa,m:totals(o).ttc,ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||''}))].map(f=>({...f,ex:!!f.ech&&dIso(f.ech)<td})).sort((a,b)=>(b.ex-a.ex)||dIso(a.ech).localeCompare(dIso(b.ech)));
