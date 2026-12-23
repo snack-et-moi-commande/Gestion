@@ -56,6 +56,7 @@ header .who button.link{background:none;border:0;color:#fff;text-decoration:unde
  #v-cmd .bar:first-child .btn{min-height:44px;padding:8px 10px;font-size:15px}
  header .who{top:16px;right:12px}
 }
+body[data-role]:not([data-role=direction]) .dironly{display:none}
 /* --- Téléphone --- */
 input[type=checkbox],input[type=radio]{width:20px;height:20px;padding:0;margin:0 6px 0 0;flex:none;vertical-align:middle;accent-color:#2bbf72}
 label.sw{display:inline-flex;align-items:center;white-space:nowrap}
@@ -103,7 +104,7 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 .note{font-size:13px;color:var(--mut);margin:0 0 14px}
 </style>
 <header><div class="top"><h1>Snack &amp; Moi</h1><span class="tag">Gestion commerciale — maquette du bloc 1 (articles, contacts, documents, statistiques, inventaire)</span></div>
-<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv">Inventaire</button></nav></header>
+<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv">Inventaire</button><button role="tab" data-v="compta" class="dironly">Comptabilité</button></nav></header>
 <main>
 <p class="note">Données réelles du référentiel au 19/12/2026 (tarifs LMB, stocks, prix de revient). Les lots du stock sont des exemples. Rien n'est enregistré dans LMB.</p>
 
@@ -310,6 +311,16 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div class="bar" style="margin-top:16px"><button class="btn pri" id="pgo" type="button">Calculer le programme</button><button class="btn" id="pcopy" type="button">Copier pour le tableau de production</button><span class="ok" id="pmsg" aria-live="polite"></span></div>
 <div id="pout"></div>
 </section>
+<section id="v-compta" hidden>
+<h2 style="margin:4px 0 6px">Rapprochement bancaire</h2>
+<p class="note" style="margin:0 0 10px">Collez ici un virement reçu (le texte de l'opération), ou une capture d'écran de l'appli bancaire (Ctrl+V ou bouton). L'outil cherche à quel client et quelle(s) facture(s) il correspond. Vous confirmez, il apprend le libellé du client pour la prochaine fois.</p>
+<div id="cbox" tabindex="0" style="border:2px dashed var(--line);border-radius:10px;padding:10px">
+<textarea id="ctx" rows="5" style="width:100%;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)" placeholder="Ex. : NOM DU CLIENT REF… — 123,45 € — Virement en votre faveur — Référence…"></textarea>
+<div class="bar" style="margin:8px 0 0"><button class="btn pri" id="cgo" type="button">Chercher le client</button><label class="btn" style="cursor:pointer">📷 Capture d'écran<input id="cimg" type="file" accept="image/*" hidden></label><button class="btn" id="cclr" type="button">Effacer</button></div>
+<p class="note" id="cocr" style="margin:6px 0 0"></p></div>
+<div id="cres" style="margin-top:12px"></div>
+<h3 style="margin:18px 0 6px">Derniers règlements saisis</h3><div id="chist"></div>
+</section>
 <section id="v-inv" class="inv" hidden><div class="bar" id="imode"><button class="chip" data-im="tour" type="button" aria-pressed="true">Inventaire tournant</button><button class="chip" data-im="an" type="button" aria-pressed="false">Inventaire annuel chiffré</button></div><div id="invtr"></div><div id="invan" hidden>
 <div class="invhead"><div><h2 style="font-size:24px">Inventaire chiffré</h2><p class="note" style="margin:4px 0 0">Comptage préparé avec le stock théorique ; on corrige les quantités comptées, la valeur se calcule toute seule.</p></div>
 <div><label for="idate" style="font-weight:600;display:block">Date d'inventaire</label><input id="idate" type="date" style="width:auto"></div></div>
@@ -347,7 +358,7 @@ const $=i=>document.getElementById(i);
 
 // onglets
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
- ['articles','cli','cmd','stat','prod','inv'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);$('v-plan').hidden=true;if(b.dataset.v==='prod')showPsub();location.hash=b.dataset.v==='cmd'?'':b.dataset.v;render()});
+ ['articles','cli','cmd','stat','prod','inv','compta'].forEach(v=>{const e=$('v-'+v);if(e)e.hidden=v!==b.dataset.v});if(b.dataset.v==='compta')renderCompta();$('v-plan').hidden=true;if(b.dataset.v==='prod')showPsub();location.hash=b.dataset.v==='cmd'?'':b.dataset.v;render()});
 
 const NEXTP={'01Euskadi-100 grs':[['2026-12-22',120]],'01Nature-100 grs':[['2026-12-22',120]],'20TX_Euskadi-90 grs':[['2026-12-23',100]],'20TX_Brebis-80 grs':[['2026-12-23',100]],'01Brebis-80 grs':[['2026-12-24',120]],'02Euskadi':[['2026-12-24',16]],'01Thym-100 grs':[['2026-12-24',120]]};
 const jour=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
@@ -1017,6 +1028,79 @@ function relanceOpen(ref){const c=C.find(x=>x.ref===ref);if(!c)return;const M=ma
    dlg.querySelector('#rlmsg').textContent=ok?'Message copié (destinataires, objet et texte) : collez-le dans un nouvel e-mail.':'Copie impossible ici : sélectionnez le texte ci-dessus.';if(ok)trace()}};
  draw();dlg.showModal()}
 window.relanceOpen=relanceOpen;
+// ---------- Comptabilité : rapprochement des virements
+const normT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+function unpaidOf(c){const td=new Date().toISOString().slice(0,10).replace(/-/g,'');
+ return [...(cv(c,'encours_lmb_fac')||[]).map(f=>({src:'lmb',no:f.no,date:f.date,ech:f.ech,m:+f.m})),...O.filter(o=>o.cref===c.ref&&o.fa&&!o.paid).map(o=>({src:'o',id:o.id,no:o.fa,date:o.date,ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||'',m:+totals(o).ttc.toFixed(2)}))].map(f=>({...f,ex:!!f.ech&&dIso(f.ech)<td}))}
+function parseOp(t){const T=String(t||'');const am=[...T.matchAll(/(\d{1,3}(?:[ \u00a0\u202f.]\d{3})*,\d{2})\s*€?/g)].map(m=>+m[1].replace(/[ \u00a0\u202f.]/g,'').replace(',','.')).filter(x=>x>0);
+ const neg=/-\s*\d[\d\s]*,\d{2}\s*€/.test(T)&&!/en votre faveur/i.test(T);
+ const dm=T.match(/(\d{1,2})\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+(\d{4})/i);const MO=['janv','f','mars','avr','mai','juin','juil','ao','sept','oct','nov','d'];
+ let date='';if(dm){const k=normT(dm[2]).toLowerCase();const mi=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'].indexOf(k)+1;date=String(dm[1]).padStart(2,'0')+'/'+String(mi).padStart(2,'0')+'/'+dm[3]}
+ else{const d2=T.match(/\b(\d{2})\/(\d{2})\/(\d{2,4})\b/);if(d2)date=d2[1]+'/'+d2[2]+'/'+(d2[3].length===2?'20'+d2[3]:d2[3])}
+ if(!date&&/hier/i.test(T)){const d=new Date(Date.now()-864e5);date=d.toLocaleDateString('fr-FR')}
+ const first=T.split(/\n/).map(x=>x.trim()).filter(Boolean)[0]||'';
+ return{T,U:normT(T),m:am.length?Math.max(...am):0,neg,date:date||new Date().toLocaleDateString('fr-FR'),lib:first.slice(0,80)}}
+function libKey(lib){const w=normT(lib).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(x=>x&&!/^\d+$/.test(x)&&!['VIR','VIREMENT','SEPA','DE','DU','EN','VOTRE','FAVEUR','RECU','INST','REF'].includes(x));return w.slice(0,2).join(' ')}
+function matchOp(op){const STOP=new Set(['SARL','SAS','SASU','EURL','SA','SNC','BIO','BIOCOOP','LES','LA','LE','DES','DE','DU','ET','AU','AUX','MAGASIN','EPICERIE','DISTRIBUTION','FRANCE','MARKET','CARREFOUR','LECLERC','INTERMARCHE','HYPERMARCHE','CITY','EXPRESS','PRIMEUR','PRIMEURS','FERME','SAINT','ST','FRA']);
+ const nums=new Set((op.U.match(/\d{3,6}/g)||[]).map(x=>String(+x)));const R=[];
+ C.filter(c=>c.cat==='B2B').forEach(c=>{const F=unpaidOf(c);const learned=(cv(c,'virlib')||[]).filter(k=>k&&op.U.includes(normT(k)));
+  const words=[...new Set(normT(cv(c,'nom')).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w)))].filter(w=>new RegExp('\\b'+w+'\\b').test(op.U));
+  if(!F.length&&!learned.length)return;
+  const why=[];let sc=0,pick=[];
+  if(learned.length){sc+=60;why.push('libellé déjà connu ('+learned[0]+')')}
+  if(words.length){sc+=Math.min(30,12*words.length);why.push('nom : '+words.join(', '))}
+  const byNo=F.filter(f=>nums.has(String(+(f.no.match(/(\d+)$/)||[])[1])));
+  if(byNo.length){sc+=100;pick=byNo;why.push('n° de facture '+byNo.map(f=>f.no).join(', ')+' dans la référence')}
+  const ex=F.filter(f=>Math.abs(f.m-op.m)<0.005);
+  if(op.m&&ex.length){sc+=40;if(!pick.length)pick=[ex.sort((a,b)=>dIso(a.ech).localeCompare(dIso(b.ech)))[0]];why.push('montant exact d\'une facture')}
+  else if(op.m&&F.length>1&&F.length<=14){const s=[...F].sort((a,b)=>dIso(a.ech).localeCompare(dIso(b.ech)));let found=null;
+   for(let i=0;i<s.length&&!found;i++)for(let j=i+1;j<s.length&&!found;j++){if(Math.abs(s[i].m+s[j].m-op.m)<0.005)found=[s[i],s[j]];for(let k=j+1;k<s.length&&!found;k++)if(Math.abs(s[i].m+s[j].m+s[k].m-op.m)<0.005)found=[s[i],s[j],s[k]]}
+   if(found){sc+=35;if(!pick.length)pick=found;why.push('somme de '+found.length+' factures = montant')}}
+  const ht=F.filter(f=>Math.abs(f.m/1.055-op.m)<0.011);if(op.m&&ht.length&&!ex.length){sc+=15;if(!pick.length)pick=[ht[0]];why.push('montant = HT d\'une facture (TVA non payée ?)')}
+  if(sc>0)R.push({c,sc,why,pick,F})});
+ return R.sort((a,b)=>b.sc-a.sc).slice(0,6)}
+let CRES=null;
+function renderCompta(){const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
+ L.sort((a,b)=>dIso(b.r.le||'').localeCompare(dIso(a.r.le||'')));
+ h.innerHTML=L.length?`<table style="width:100%;font-size:14px">${L.slice(0,30).map(({c,r})=>`<tr><td>${esc(r.le||'')}</td><td>${esc(cv(c,'nom')||c.nom||'')}</td><td>${esc(r.no)}${r.partiel?' (partiel)':''}</td><td class="num">${eur(+r.m)}</td><td class="note">${esc((r.libelle||'').slice(0,40))}</td></tr>`).join('')}</table>`:'<p class="note">Aucun règlement saisi pour l\'instant.</p>';
+ $('cgo').onclick=()=>compAnalyse();$('cclr').onclick=()=>{$('ctx').value='';$('cres').innerHTML='';$('cocr').textContent='';CRES=null};
+ $('cimg').onchange=e=>{const f=e.target.files[0];if(f)compOcr(f);e.target.value=''};
+ $('v-compta').onpaste=e=>{const it=[...(e.clipboardData||{}).items||[]].find(x=>x.type.startsWith('image/'));if(it){e.preventDefault();compOcr(it.getAsFile())}};
+ $('cbox').ondragover=e=>e.preventDefault();$('cbox').ondrop=e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/'));if(f)compOcr(f)}}
+async function compOcr(file){const st=$('cocr');st.textContent='Lecture de la capture…';
+ try{await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const w=await Tesseract.createWorker('fra');const r=await w.recognize(file);await w.terminate();
+  $('ctx').value=r.data.text.replace(/\n{2,}/g,'\n').trim();st.textContent='Texte lu sur la capture : vérifiez les chiffres, puis « Chercher le client ».';compAnalyse()}
+ catch(e){st.textContent='Lecture de la capture impossible ici : copiez-collez plutôt le texte de l\'opération.'}}
+function compAnalyse(){const op=parseOp($('ctx').value);const box=$('cres');
+ if(!op.m){box.innerHTML='<p class="low">Je ne trouve pas de montant (format 123,45 €) dans le texte.</p>';return}
+ if(op.neg){box.innerHTML='<p class="low">C\'est un débit (montant négatif) : rien à rapprocher avec les factures clients.</p>';return}
+ const R=matchOp(op);CRES={op,R};
+ box.innerHTML=`<div class="kcard" style="margin-top:0"><b>${eur(op.m)}</b> · ${esc(op.date)} · <span class="note">${esc(op.lib)}</span></div>
+ ${R.length?R.map((p,i)=>`<div class="kcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${i+1}. ${esc(cv(p.c,'nom'))}</b><span class="pend ${p.sc>=100?'g':p.sc>=60?'b':'n'}">${p.sc>=100?'très probable':p.sc>=60?'probable':'piste'}</span></div>
+  <div class="note">${esc(p.why.join(' · '))}</div>
+  <div style="margin:6px 0">${p.F.sort((a,b)=>dIso(a.ech).localeCompare(dIso(b.ech))).map(f=>`<label style="display:flex;gap:8px;align-items:center;${f.ex?'color:#e53935':''}"><input type="checkbox" data-cp="${i}" data-no="${esc(f.no)}" ${p.pick.some(x=>x.no===f.no)?'checked':''}> ${esc(f.no)} du ${esc(f.date||'')} · ${eur(f.m)} · ${f.ex?'échue':'non échue'} ${esc(f.ech||'')}</label>`).join('')||'<span class="note">Aucune facture en attente.</span>'}</div>
+  <button type="button" class="btn pri" data-ok="${i}">C'est ce client : enregistrer le règlement</button></div>`).join(''):'<p class="note">Aucune piste trouvée.</p>'}
+ <div class="kcard"><b>Autre client</b><div style="display:flex;gap:6px;margin-top:6px"><select id="cother" style="flex:1"><option value="">— choisir —</option>${C.filter(c=>c.cat==='B2B').sort((a,b)=>cv(a,'nom').localeCompare(cv(b,'nom'))).map(c=>`<option value="${c.ref}">${esc(cv(c,'nom'))} · ${esc(c.ville||'')}</option>`).join('')}</select><button class="btn" id="cothgo" type="button">Voir ses factures</button></div></div>`;
+ box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>compSave(R[+b.dataset.ok].c,[...box.querySelectorAll(`[data-cp="${b.dataset.ok}"]:checked`)].map(x=>x.dataset.no)));
+ $('cothgo').onclick=()=>{const c=C.find(x=>x.ref===$('cother').value);if(!c)return;compAnalyse2(op,[{c,sc:0,why:['choisi à la main'],pick:[],F:unpaidOf(c)},...R])}}
+function compAnalyse2(op,R){const box=$('cres');CRES={op,R};
+ box.innerHTML=R.map((p,i)=>`<div class="kcard"><b>${i+1}. ${esc(cv(p.c,'nom'))}</b><div class="note">${esc(p.why.join(' · '))}</div><div style="margin:6px 0">${p.F.map(f=>`<label style="display:flex;gap:8px;align-items:center;${f.ex?'color:#e53935':''}"><input type="checkbox" data-cp="${i}" data-no="${esc(f.no)}" ${p.pick.some(x=>x.no===f.no)?'checked':''}> ${esc(f.no)} du ${esc(f.date||'')} · ${eur(f.m)} · ${f.ex?'échue':'non échue'} ${esc(f.ech||'')}</label>`).join('')||'<span class="note">Aucune facture en attente.</span>'}</div><button type="button" class="btn pri" data-ok="${i}">C'est ce client : enregistrer le règlement</button></div>`).join('');
+ box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>compSave(R[+b.dataset.ok].c,[...box.querySelectorAll(`[data-cp="${b.dataset.ok}"]:checked`)].map(x=>x.dataset.no)))}
+function compSave(c,nos){const op=CRES.op;const F=unpaidOf(c).filter(f=>nos.includes(f.no));
+ if(!F.length){alertBox('Cochez la ou les factures réglées par ce virement.');return}
+ const tot=F.reduce((s,f)=>s+f.m,0);let reste=+(op.m).toFixed(2);const e=(CE[c.ref]??={});
+ let fac=(cv(c,'encours_lmb_fac')||[]).map(x=>({...x})),regl=[...(cv(c,'encours_lmb_regl')||[])];const done=[];
+ F.sort((a,b)=>dIso(a.ech).localeCompare(dIso(b.ech))).forEach(f=>{if(reste<=0.004)return;const pay=Math.min(reste,f.m);reste=+(reste-pay).toFixed(2);const part=pay<f.m-0.004;
+  if(f.src==='lmb'){fac=fac.map(x=>x.no===f.no?(part?{...x,m:+(x.m-pay).toFixed(2),initial:x.initial||x.m}:null):x).filter(Boolean)}
+  else{const o=O.find(x=>x.id===f.id);if(o&&!part){o.paid=true;o.paidle=op.date;o.paidmode='Virement';o.paidlib=op.lib}else if(o){o.acompte=+((o.acompte||0)+pay).toFixed(2)}}
+  regl.push({no:f.no,m:+pay.toFixed(2),le:op.date,mode:'Virement',libelle:op.lib,...(part?{partiel:true}:{})});done.push(f.no+(part?' (partiel '+eur(pay)+')':''))});
+ e.encours_lmb_fac=fac;e.encours_lmb_regl=regl;e.encours_lmb=+fac.reduce((s,x)=>s+(+x.m),0).toFixed(2);
+ const k=libKey(op.lib);if(k){const v=new Set(cv(c,'virlib')||[]);v.add(k);e.virlib=[...v]}
+ document.body.dispatchEvent(new Event('change',{bubbles:true}));
+ $('cres').innerHTML=`<div class="kcard" style="border-left:4px solid #2e9e48">✅ Règlement enregistré pour <b>${esc(cv(c,'nom'))}</b> : ${esc(done.join(', '))}${reste>0.004?`<div class="low">Reste ${eur(reste)} non affecté (trop-perçu ou autre facture).</div>`:''}${k?`<div class="note">Libellé appris : « ${esc(k)} » → ${esc(cv(c,'nom'))}</div>`:''}</div>`;
+ $('ctx').value='';renderCompta()}
+function alertBox(t){const d=document.createElement('div');d.className='kcard';d.style.cssText='border-left:4px solid #e53935';d.textContent=t;$('cres').prepend(d);setTimeout(()=>d.remove(),4000)}
+window.renderCompta=renderCompta;
 // ---------- Messagerie : Gmail (dans le navigateur) ou messagerie de l'ordinateur (mailto)
 function mailPref(){try{return localStorage.getItem('sm_mail')||''}catch(e){return ''}}
 function setMailPref(v){try{localStorage.setItem('sm_mail',v)}catch(e){}}
