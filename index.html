@@ -910,7 +910,7 @@ function renderDraft0(p){
  const nIn=f=>A.filter(a=>!HIDE.includes(a.ref)&&f(a)).reduce((s,a)=>s+((d.q[a.ref]||0)>0?1:0),0);
  const t=totals({l:Object.entries(d.q).filter(([,q])=>q).map(([r,q])=>{const a=A.find(x=>x.ref===r);return{q,pu:priceFor(a,c),tva:a.tva,step:stepOf(a)}})});
  p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><div class="sub">${d.prop||d.editPr?'Proposition de commande':'Nouvelle commande'} · ${esc(cv(c,'grille'))}</div><h2>${esc(cv(c,'nom'))}</h2><p style="margin:4px 0 0">${encoursHtml(c)}</p>${bloqHtml(c)}
- <div class="kpis"><div class="kpi"><span>Total HT</span><strong>${eur(t.ht)}</strong></div><div class="kpi"><span>Cartons</span><strong>${Math.round(t.cart*10)/10}</strong></div><div class="kpi ${t.ht>=200||t.cart>=7?'hi':''}"><span>Franco 200 € ou 7 cartons</span><strong>${t.ht>=200||t.cart>=7?'Atteint':'Non'}</strong>${t.ht&&!(t.ht>=200||t.cart>=7)?`<span>+ frais de port et d'emballage ${eur(PORT_HT)} HT (TVA 20 %)</span>`:''}</div></div>
+ <div class="kpis"><div class="kpi"><span>Total HT</span><strong>${eur(t.ht)}</strong></div><div class="kpi"><span>Cartons</span><strong>${Math.round(t.cart*10)/10}</strong></div><div class="kpi ${t.ht>=200||t.cart>=7?'hi':''}"><span>Franco 200 € ou 7 cartons</span><strong>${t.ht>=200||t.cart>=7?'Atteint':'Non'}</strong>${t.ht&&!(t.ht>=200||t.cart>=7)?`<span>${d.noport?'<s>':''}+ frais de port et d'emballage ${eur(PORT_HT)} HT (TVA 20 %)${d.noport?'</s>':''}</span><label class="noport" style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px;cursor:pointer"><input type="checkbox" id="onoport" ${d.noport?'checked':''}> sans frais de port</label>`:''}</div></div>
  ${(()=>{const H=habitOf(c);return `<div class="habit"><span class="note">Remplir avec :</span>${H.length?`<button class="chip" type="button" data-habit="last">Dernière commande (${esc(H[0].date)})</button>${H.length>1?`<button class="chip" type="button" data-habit="avg">Moyenne des ${Math.min(3,H.length)} dernières</button>`:''}`:'<span class="note">aucune commande passée</span>'}<button class="chip" type="button" data-habit="zero">Tout à zéro</button><span style="flex:1"></span><button class="chip" type="button" data-habit="compact" aria-pressed="${!!d.compact}">Liste compacte</button></div>`})()}
  <div class="bar" id="otabs" role="tablist" style="margin-top:14px">${OTABS.map(([k,l,f])=>{const n=nIn(f);return `<button class="chip" role="tab" aria-selected="${d.tab===k}" aria-pressed="${d.tab===k}" data-otab="${k}">${l}${n?` · ${n}`:''}</button>`}).join('')}</div>
  <div class="cat ${d.compact?'compact':''}">${items.map(a=>{const q=d.q[a.ref]||0,st=stepOf(a);return `<div class="pc ${q?'on':''}">${imgOf(a)?`<img class="pimg" src="${imgOf(a)}" alt="" loading="lazy">`:'<div class="pimg ph"></div>'}<span class="nm"><b>${esc(a.lib)}</b><small>${eur(priceFor(a,c))} HT${st>1?' · carton de '+st:''}</small></span><span class="pq"><button type="button" data-oq="${esc(a.ref)}" data-d="-1" aria-label="Moins">−</button><input class="oqi" type="number" inputmode="numeric" min="0" step="1" data-oqi="${esc(a.ref)}" value="${q||''}" placeholder="0" aria-label="Quantité ${esc(a.lib)}"><button type="button" data-oq="${esc(a.ref)}" data-d="1" aria-label="Plus">+</button></span></div>`}).join('')}</div>
@@ -919,6 +919,7 @@ function renderDraft0(p){
  <div class="two"><button class="go sec" id="oprop" type="button" ${t.ht&&(!livsOf(c).length||d.liv!=null)?'':'disabled'}>${d.editPr?'Mettre à jour la proposition':'Proposition au client'}</button>${d.prop||d.editPr?'':`<button class="go" id="oval" type="button" ${t.ht&&(!livsOf(c).length||d.liv!=null)?'':'disabled'}>Valider la commande</button>`}</div>
  ${!t.ht?'<p class="low" style="margin-top:8px">Ajoutez au moins un article (boutons +) pour pouvoir envoyer la proposition ou valider.</p>':(livsOf(c).length&&d.liv==null)?'<p class="low" style="margin-top:8px">Choisissez d\'abord le point de livraison (« Livrer à ») juste au-dessus.</p>':''}
  <p class="note" style="margin-top:6px">« Proposition au client » : le client reçoit le détail par e-mail et la valide ; elle devient alors une commande. « Valider la commande » : le client a déjà dit oui (téléphone, magasin).</p></div>`;
+ if($('onoport'))$('onoport').onchange=e=>{d.noport=e.target.checked;renderDraft(p)};
  if($('oliv'))$('oliv').onchange=e=>{d.liv=e.target.value===''?null:+e.target.value;renderDraft(p)};
  $('ocl').onclick=()=>{ODRAFT=null;renderCmd()};$('onote').oninput=e=>{d.note=e.target.value};
  $('otabs').onclick=e=>{const b=e.target.closest('[data-otab]');if(b){d.tab=b.dataset.otab;renderDraft(p)}};
@@ -926,7 +927,7 @@ function renderDraft0(p){
   if(k==='compact'){d.compact=!d.compact}else if(k==='zero'){d.q={}}else{const src=k==='last'?H.slice(0,1):H.slice(0,3),m={};src.forEach(o=>o.l.forEach(x=>{m[x.ref]=(m[x.ref]||0)+x.q}));d.q={};
    Object.entries(m).forEach(([r,q])=>{const a=A.find(x=>x.ref===r);if(!a||a.btob==null)return;const st=stepOf(a),v=q/src.length;d.q[r]=Math.max(st,Math.round(v/st)*st)})}renderDraft(p)};
  $('oprop').onclick=()=>{const l=Object.entries(d.q).filter(([,q])=>q).map(([r,q])=>{const a=A.find(x=>x.ref===r);return{ref:r,lib:a.lib,q,pu:priceFor(a,c),tva:a.tva,step:stepOf(a)}});const _t=totals({l});
-  const base={port:(_t.prod>=200||_t.cart>=7)?0:PORT_HT,cref:c.ref,cnom:cv(c,'nom'),liv:(d.liv!=null&&d.liv>=0&&livsOf(c)[d.liv])?{...livsOf(c)[d.liv]}:null,l,note:d.note||'',ech:c.ech||'30 jours net'};
+  const base={port:(d.noport||_t.prod>=200||_t.cart>=7)?0:PORT_HT,cref:c.ref,cnom:cv(c,'nom'),liv:(d.liv!=null&&d.liv>=0&&livsOf(c)[d.liv])?{...livsOf(c)[d.liv]}:null,l,note:d.note||'',ech:c.ech||'30 jours net'};
   let pr=d.editPr&&PRS.find(x=>x.id===d.editPr);
   if(pr){Object.assign(pr,base);pr.hist.push({at:nowFr(),t:'Proposition modifiée'});pr.st='à envoyer'}
   else{pr={...base,id:Date.now(),no:'PR-'+String(PNUM++).padStart(5,'0'),date:new Date().toLocaleDateString('fr-FR'),st:'à envoyer',sends:[],hist:[{at:nowFr(),t:'Proposition créée'}]};PRS.unshift(pr)}
@@ -935,7 +936,7 @@ function renderDraft0(p){
  p.querySelector('.cat').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-oqi]'))e.target.blur()});
  p.querySelector('.cat').onclick=e=>{const b=e.target.closest('[data-oq]');if(!b)return;const a=A.find(x=>x.ref===b.dataset.oq);d.q[a.ref]=Math.max(0,(d.q[a.ref]||0)+ +b.dataset.d*stepOf(a));renderDraft(p)};
  if($('oval'))$('oval').onclick=()=>{const l=Object.entries(d.q).filter(([,q])=>q).map(([r,q])=>{const a=A.find(x=>x.ref===r);return{ref:r,lib:a.lib,q,pu:priceFor(a,c),tva:a.tva,step:stepOf(a)}});
-  const _t=totals({l});const o={port:(_t.prod>=200||_t.cart>=7)?0:PORT_HT,id:Date.now(),no:'BC-'+String(ONUM++).padStart(5,'0'),date:new Date().toLocaleDateString('fr-FR'),cref:c.ref,cnom:cv(c,'nom'),liv:(d.liv!=null&&d.liv>=0&&livsOf(c)[d.liv])?{...livsOf(c)[d.liv]}:null,l,st:0,ech:c.ech||'30 jours net',note:d.note||'',src:d.src||''};O.unshift(o);ODRAFT=null;OSEL=o.id;OVIEW=0;renderCmd()};
+  const _t=totals({l});const o={port:(d.noport||_t.prod>=200||_t.cart>=7)?0:PORT_HT,id:Date.now(),no:'BC-'+String(ONUM++).padStart(5,'0'),date:new Date().toLocaleDateString('fr-FR'),cref:c.ref,cnom:cv(c,'nom'),liv:(d.liv!=null&&d.liv>=0&&livsOf(c)[d.liv])?{...livsOf(c)[d.liv]}:null,l,st:0,ech:c.ech||'30 jours net',note:d.note||'',src:d.src||''};O.unshift(o);ODRAFT=null;OSEL=o.id;OVIEW=0;renderCmd()};
 }
 $('omail').onclick=()=>{MODPAN=null;EMIMP={txt:'',res:null};ODRAFT=null;OSEL=null;renderCmd()};
 $('onew').onclick=()=>{MODPAN=null;EMIMP=null;ODRAFT={cref:null,q:{},compact:innerWidth<700};OSEL=null;renderCmd()};
@@ -976,7 +977,7 @@ function renderProp0(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),o
  p.querySelector('.fiche').addEventListener('click',e=>{const r=e.target.closest('[data-rmto]'),a=e.target.closest('[data-addto]');if(r){pr.to.splice(+r.dataset.rmto,1);renderProp(p,pr)}else if(a){pr.to.push(a.dataset.addto);renderProp(p,pr)}});
  $('paddto').onclick=()=>{const v=$('pnewto').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){$('ptomsg').textContent='Adresse e-mail invalide.';return}if(!pr.to.some(t=>t.toLowerCase()===v.toLowerCase()))pr.to.push(v);renderProp(p,pr)};
  $('psend').onclick=async()=>{if(await propShare(pr,c)){pr.st='envoyée';pr.sends.push({k:'pr',at:nowFr(),to:[...pr.to]});pr.hist.push({at:nowFr(),t:'Envoyée'+(pr.to.length?' à '+pr.to.join(', '):' au client')});renderCmd()}};
- $('pedit').onclick=()=>{ODRAFT={cref:pr.cref,q:Object.fromEntries(pr.l.map(x=>[x.ref,x.q])),note:pr.note,liv:pr.liv?livsOf(c).findIndex(l=>livTxt(l)===livTxt(pr.liv)):(livsOf(c).length?-1:null),editPr:pr.id,compact:true};OSEL=null;renderCmd()};
+ $('pedit').onclick=()=>{ODRAFT={cref:pr.cref,q:Object.fromEntries(pr.l.map(x=>[x.ref,x.q])),note:pr.note,liv:pr.liv?livsOf(c).findIndex(l=>livTxt(l)===livTxt(pr.liv)):(livsOf(c).length?-1:null),editPr:pr.id,noport:!pr.port,compact:true};OSEL=null;renderCmd()};
  $('pmode').onclick=e=>{const b=e.target.closest('[data-pm]');if(b){PRF=b.dataset.pm;$('pmode').querySelectorAll('[data-pm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pm===PRF))}};
  $('pko').onclick=()=>{pr.st='refusée';pr.hist.push({at:nowFr(),t:'Sans suite'});renderCmd()};
  $('pval').onclick=()=>{const cc=$('pcmd').value.trim();if(!PRF){$('pmsg').textContent='Indiquez comment le client a validé.';return}if((modOf(c,'fa').o||{}).cmdreq&&!cc){$('pmsg').textContent='Ce client exige son numéro de commande.';return}
@@ -1106,8 +1107,16 @@ function mailPref(){try{return localStorage.getItem('sm_mail')||''}catch(e){retu
 function setMailPref(v){try{localStorage.setItem('sm_mail',v)}catch(e){}}
 function gmailUrl(href){const to=decodeURIComponent(href.slice(7).split('?')[0]),q=new URLSearchParams(href.split('?')[1]||'');
  const p=new URLSearchParams({view:'cm',fs:'1',to,su:q.get('subject')||'',body:q.get('body')||''});const me=window.__MEMAIL||'';if(me)p.set('authuser',me);return 'https://mail.google.com/mail/?'+p.toString()}
-function openMail(href,how){how=how||mailPref();if(how==='gmail'){window.open(gmailUrl(href),'_blank','noopener')}else location.href=href}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a||a.dataset.mail==='os')return;if(a.dataset.mail==='gmail'||mailPref()==='gmail'){e.preventDefault();setMailPref(a.dataset.mail==='gmail'?'gmail':mailPref());window.open(gmailUrl(a.getAttribute('href')),'_blank','noopener')}},true);
+function openMailNow(href,how){if(how==='gmail'){window.open(gmailUrl(href),'_blank','noopener')}else location.href=href}
+function openMail(href,how){if(how){setMailPref(how);return openMailNow(href,how)}
+ const d=document.createElement('dialog');d.className='mailch';const p=mailPref()||'gmail';
+ const b=(k,l)=>`<button type="button" class="go${p===k?'':' sec'}" data-mc="${k}" style="margin-top:8px;width:100%">${l}</button>`;
+ d.innerHTML=`<p style="margin:0 0 4px;font-weight:600">Envoyer avec :</p>${p==='gmail'?b('gmail','Gmail')+b('os',"Messagerie de l'ordinateur"):b('os',"Messagerie de l'ordinateur")+b('gmail','Gmail')}<button type="button" class="go sec" data-mc="x" style="margin-top:14px;width:100%">Annuler</button>`;
+ d.style.cssText='border:none;border-radius:14px;padding:18px;max-width:320px;width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.25)';
+ document.body.appendChild(d);d.addEventListener('close',()=>d.remove());
+ d.onclick=e=>{const k=e.target.closest('[data-mc]');if(!k){if(e.target===d)d.close();return}const v=k.dataset.mc;d.close();if(v!=='x'){setMailPref(v);openMailNow(href,v)}};
+ d.showModal()}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a)return;if(a.dataset.mail==='os'){setMailPref('os');return}e.preventDefault();if(a.dataset.mail==='gmail'){setMailPref('gmail');openMailNow(a.getAttribute('href'),'gmail')}else openMail(a.getAttribute('href'))},true);
 window.openMail=openMail;
 // ---------- Préparation par scan (QR étiquettes : …/Q/<RÉF>.<LOT> ; code-barres EAN = 1 unité)
 let PREP=null;
