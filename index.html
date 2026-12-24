@@ -357,7 +357,7 @@ const lotsOf=a=>[...S.prod.filter(p=>p.ref===a.ref).map(p=>({lot:p.lot,d:p.d,q:p
 /* Mouvements de stock tirés des documents : BL = sortie de l'emplacement du client (principal ou dépôt), transfert = principal → dépôt, avoir avec remise en stock = retour */
 const PRINC='Stock principal';
 function MOVES(){const M={};const add=(l,r,q)=>{(M[l]??={})[r]=(M[l][r]||0)+q};
- (typeof O!=='undefined'?O:[]).forEach(o=>{if(o.ex||o.st<2)return;const src=o.src||PRINC;
+ (typeof O!=='undefined'?O:[]).forEach(o=>{if(o.ex||o.st<2)return;const src=DEP.includes(o.src)?o.src:PRINC;
   o.l.forEach(x=>{if(o.tr){add(PRINC,x.ref,-x.q);add(o.tr,x.ref,x.q)}else add(src,x.ref,-x.q)});
   (o.avs||[]).forEach(av=>{if(av.restock)av.l.forEach(x=>add(src,x.ref,x.q))})});return M}
 const stockAt=(a,l,M)=>(a.stock[l]||0)+(((M||MOVES())[l]||{})[a.ref]||0);
@@ -842,7 +842,7 @@ function renderCmd0(){setTimeout(navBadge,0);
  const docs=[
   ()=>`${head('Bon de commande',o.no,1)}${lines(false)}${tot}<p class="note">Franco ${t.prod>=200||t.cart>=7?'atteint':'non atteint (200 € HT ou 7 cartons)'} · grille ${esc(cv(c,'grille')||'')}${o.note?`<br><b>Remarque :</b> ${esc(o.note)}`:''}${o.src?`<br>Commande reçue ${esc(o.src)}`:''}</p>`,
   ()=>`<div class="scrqr" data-qr="${esc(qrText(o,1))}" title="QR code du bon de préparation"></div>${head('Bon de préparation',o.no,1)}${o.st===1?`<p class="noprint" style="margin:6px 0 10px"><button type="button" class="go" style="max-width:420px" onclick="prepOpen(${o.id})">📷 Préparer en scannant</button></p>`:''}<p class="note">Lot proposé : le plus ancien en stock (FIFO). Avec « Préparer en scannant », le lot lu sur chaque étiquette remplace ce choix ; sinon, changez le lot dans la liste.</p>${lines(true)}`,
-  ()=>`<div class="scrqr" data-qr="${esc(qrText(o,2))}" title="QR code du bon de livraison"></div>${head('Bon de livraison',o.bl,1)}${lines(true)}<p class="note">${o.tr?`Stock principal diminué, dépôt « ${esc(o.tr)} » augmenté.`:o.src&&o.src!==PRINC?`Stock du dépôt « ${esc(o.src)} » diminué des quantités.`:'Stock principal diminué des quantités livrées.'}</p>`,
+  ()=>`<div class="scrqr" data-qr="${esc(qrText(o,2))}" title="QR code du bon de livraison"></div>${head('Bon de livraison',o.bl,1)}${lines(true)}<p class="note">${o.tr?`Stock principal diminué, dépôt « ${esc(o.tr)} » augmenté.`:DEP.includes(o.src)?`Stock du dépôt « ${esc(o.src)} » diminué des quantités.`:'Stock principal diminué des quantités livrées.'}</p>`,
   ()=>o.tr?`${head('Transfert de stock',o.bl)}${lines(true)}<p class="note">Du stock principal vers le dépôt « <b>${esc(o.tr)}</b> » · pas de facture (stock confié, facturé à la régularisation).</p>`:o.benef!=null?`${head('Gratuité',o.bl)}${lines(true)}<p class="note">Offert à : <b>${esc(o.benef)}</b> · sortie de stock au ${esc(o.bl||'BL')} · pas de facture (client Marketing).</p>`:`${head('Facture',o.fa)}${lines(true)}${tot}<p class="note">${lv?`Livraison : ${esc(livTxt(lv))}<br>`:''}Échéance : ${esc(o.ech)} · règlement : ${esc(cv(c,'regl2')||'à renseigner sur la fiche client')}<br>Envoi par e-mail à : ${esc(facMail||'adresse de facturation à renseigner sur la fiche client')}<br>Commercial : ${esc((COMS.find(m=>m.ref===(o.com??cv(c,'com')))||{}).nom||'aucun')}</p>`];
  const act=V===o.st?['Envoyer en préparation','Valider la préparation et éditer le BL',o.tr?'Clore le transfert (sans facture)':(o.benef!=null||isMkt(c))?'Clore la gratuité (sans facture)':'Facturer',''][o.st]:'';
  p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button>${o.st<3&&c.cat==='B2B'?`<div style="margin:4px 0 8px">${encoursHtml(c)}</div>${bloqHtml(c)}`:''}${steps}<div class="doc">${docs[V]()}</div>${modBar(o,V)}${o.st<3?`<button class="btn" id="oedit" type="button" style="margin-top:12px">Modifier la commande (article oublié, quantité…)</button>`:''}${o.st===3&&V===2?`<button class="btn" id="oret" type="button" style="margin-top:12px">Enregistrer un retour → facture d'avoir</button>`:''} ${(o.sends||[]).length?`<h3 style="margin-top:16px">Historique des envois</h3><table class="res"><tr><th>Date</th><th>Document</th><th>Destinataires</th><th>Sujet</th><th>Par</th></tr>${o.sends.slice().reverse().map(x=>`<tr><td>${esc(x.at)}</td><td>${esc(x.no)}</td><td>${x.to.map(esc).join('<br>')}</td><td>${esc(x.sujet)}</td><td>${esc(x.par)}</td></tr>`).join('')}</table>`:'<p class="note">Aucun envoi pour cette commande.</p>'}${(o.avs||[]).length?`<p class="note">Avoirs : ${o.avs.map(a=>esc(a.no)+' (− '+eur(avHT(a))+' HT)').join(' · ')}</p>`:''}${o.modif?`<p class="note">Modifiée le ${esc(o.modif)}.</p>`:''}${act?`<button class="go" id="onext" type="button">${act}</button>`:V===3?`<p class="ok">Facture émise : la commande est close. Un retour se saisit depuis le bon de livraison et crée une facture d'avoir.</p>${o.paid?`<p class="ok">Réglée le ${esc(o.paid)}.</p>`:'<button class="go" id="opay" type="button">Enregistrer le règlement</button>'}`:''}</div>`;
@@ -869,23 +869,28 @@ function parseMail(txt){
  // client
  const cands=C.filter(c=>c.cat==='B2B'&&isOpen(c)).map(c=>{let sc=0;[c.mail,cv(c,'mail'),cv(c,'ach_m'),cv(c,'cpt_m'),cv(c,'dir_m'),...(cv(c,'emails')||[])].filter(Boolean).map(x=>String(x).toLowerCase()).forEach(x=>{if(mails.includes(x))sc+=10});(cv(c,'emk')||[]).forEach(w=>{if(w&&T.includes(w))sc+=5});new Set(nrm(cv(c,'nom')+' '+(c.contact||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!['epicerie','fine','cave','biocoop','leclerc','intermarche','carrefour','express','restaurant','hotel','boulangerie','market','sarl'].includes(w))).forEach(w=>{if(new RegExp('\\b'+w+'\\b').test(T))sc++});return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4);
  // lignes
- const segs=txt.split(/\n|(?=\b[xX]\s?\d)/).map(x=>x.trim()).filter(Boolean);
+ const segs=txt.split(/\n|(?=\b[xX]\s?\d)|(?=\+\s*\d)|\s+et\s+(?=\d)|,\s*(?=\d)|;\s*/).map(x=>x.replace(/^[\s+\-•*·>]+/,'').trim()).filter(Boolean);
+ const cm=txt.match(/(?:bon de )?commande\s*(?:n\s*[°o]\.?|num[ée]ro|no\.?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i);
  const L=[];let fam=null;const notes=[];
  let famH=false;segs.forEach(sg=>{const n=nrm(sg);
   if(!/\d/.test(n)&&n.length<40){if(/txips|chips/.test(n)){fam='tx';famH=true}else if(/cracker/.test(n)){fam='cr';famH=true}}
-  const m=n.match(/\bx\s?(\d+)|(\d+)\s*(?:x\b|cartons?|sachets?|colis|kilos?|kg\b|sacs?)/)||n.match(/^(\d+)\s+(?=[a-z])/);if(!m)return;
+  if(/commande|\bn\s*[°o]\b|\bdate\b|\btel\b|siret|\d{1,2}\/\d{1,2}\/\d{2,4}|@/.test(n))return;
+  let m=n.match(/\bx\s?(\d+)|(\d+)\s*(?:x\b|cartons?|sachets?|colis|kilos?|kg\b|sacs?)/),bare=false;
+  if(!m){m=n.match(/^(\d{1,3})\s+(?=[a-z])/)||n.match(/[a-z)]\s*[:=×x-]?\s*(\d{1,3})\s*(?:u\.?|unites?|pcs?)?\s*$/);bare=!!m}
+  if(!m)return;if(!bare&&!/(cartons?|colis|sachets?|kilos?|kg|sacs?)/.test(n)&&/^\d+\s+(?=[a-z])/.test(n))bare=true;
   const q=+(m[1]||m[2]);const nw=/1ere fois|premiere fois|1re fois/.test(n),ech=/echantillon/.test(n);const unit=/\d+\s*(kilos?|kg|sacs?)\b/.test(n)?'kg':/sachet/.test(n)?'sachet':'carton';const vr=unit==='kg'||/vrac/.test(n);
   let f=/txips|chips/.test(n)?'tx':/cracker/.test(n)?'cr':null,warn='';
   const fl=FLAV.find(([,r])=>r.test(n));
   if(!f&&famH){f=fam}else if(!f){f=fam||'cr';warn=`Gamme non précisée : ${f==='tx'?'TXIPS':'crackers'} déduit de la ligne précédente, à vérifier`}else fam=f;
   if(!fl){L.push({nw,ech,txt:sg,q,unit,ref:'',warn:'Parfum non reconnu, choisissez l\'article'});return}
   const a=A.find(a=>a.btob!=null&&(f==='tx'?/TXIPS/.test(a.gamme)&&!/20 grs/.test(a.lib):vr?/vrac/i.test(a.gamme):/Crackers sachet/.test(a.gamme))&&(fl[0]==='comte'?/Comt/.test(a.ref):nrm(a.ref).includes(fl[0])));
-  L.push({nw,ech,txt:sg,q,unit,ref:a?a.ref:'',warn:a?warn:`Pas de ${f==='tx'?'TXIPS':'crackers'} « ${fl[0]} » au catalogue, choisissez l'article`})});
+  const un=bare&&a&&stepOf(a)>1&&q>=stepOf(a)?'sachet':unit;
+  L.push({nw,ech,txt:sg,q,unit:un,ref:a?a.ref:'',warn:a?warn:`Pas de ${f==='tx'?'TXIPS':'crackers'} « ${fl[0]} » au catalogue, choisissez l'article`})});
  const sh=l=>{const a=A.find(x=>x.ref===l.ref);return a?a.lib.replace(/ en poche| bio| Bio/g,'').replace(/ \d+ grs/,''):'cet article'};
  L.forEach(l=>{if(l.nw)notes.push('1re commande de '+sh(l));if(l.ech)notes.push('Échantillon demandé ('+sh(l)+')')});if(!L.some(l=>l.ech)&&/echantillon/.test(T))notes.push('Échantillon demandé');
  const hab=/comme d.?habitude|comme d.?hab\b|comme la derniere fois|comme toujours|habituel/.test(T);
- const cref0=cands[0]&&cands[0].sc>=2&&(!cands[1]||cands[0].sc>cands[1].sc)?cands[0].c.ref:'';
- const r0={cands,cref:cref0,L,note:notes.join(' · '),hab,T};if(hab&&cref0)habApply(r0);return r0;
+ const cref0=cands[0]&&(!cands[1]||cands[0].sc>cands[1].sc)?cands[0].c.ref:'';
+ const r0={cands,cref:cref0,L,note:notes.join(' · '),hab,T,cmdcli:cm?cm[1]:''};if(hab&&cref0)habApply(r0);return r0;
  return{cands,cref:cands[0]&&cands[0].sc>=2&&(!cands[1]||cands[0].sc>cands[1].sc)?cands[0].c.ref:'',L,note:notes.join(' · ')}}
 
 const dIso=d=>{const [j,m,y]=String(d).split('/');return y+m+j};
@@ -921,7 +926,7 @@ function renderEmImp(p){const E=EMIMP;
   const first=T0.split(/\n/).map(x=>x.trim()).filter(Boolean)[0]||'',nm=/^[A-Za-zÀ-ÿ' -]{4,40}$/.test(first)&&first.split(/\s+/).length<=4&&!/bonjour|commande/i.test(first)?nrm(first):'';
   const e=(CE[c.ref]??={}),k=new Set(cv(c,'emk')||[]),em=new Set(cv(c,'emails')||[]);if(nm)k.add(nm);ml.forEach(x=>em.add(x));e.emk=[...k];e.emails=[...em]}}catch(x){}
   const q={};r.L.forEach(l=>{const a=A.find(x=>x.ref===l.ref);if(!a||!l.q)return;q[a.ref]=(q[a.ref]||0)+(l.unit==='carton'?l.q*stepOf(a):l.q)});
-  ODRAFT={cref:r.cref,q,note:r.note,src:'par e-mail le '+new Date().toLocaleDateString('fr-FR')};EMIMP=null;renderCmd()};
+  ODRAFT={cref:r.cref,q,note:r.note,cmdcli:r.cmdcli||'',src:'par e-mail le '+new Date().toLocaleDateString('fr-FR')};EMIMP=null;renderCmd()};
 }
 function renderDraft(p){const f=p&&p.querySelector('.fiche'),fy=f?f.scrollTop:0,y=window.scrollY;renderDraft0(p);const f2=p&&p.querySelector('.fiche');if(f2&&fy)f2.scrollTop=fy;if(y)window.scrollTo(0,y)}
 function renderDraft0(p){
@@ -975,7 +980,7 @@ function renderDraft0(p){
  p.querySelector('.cat').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-oqi]'))e.target.blur()});
  p.querySelector('.cat').onclick=e=>{const b=e.target.closest('[data-oq]');if(!b)return;const a=A.find(x=>x.ref===b.dataset.oq);d.q[a.ref]=Math.max(0,(d.q[a.ref]||0)+ +b.dataset.d*(isMkt(c)?1:stepOf(a)));renderDraft(p)};
  if($('oval'))$('oval').onclick=()=>{const l=Object.entries(d.q).filter(([,q])=>q).map(([r,q])=>mkLine(A.find(x=>x.ref===r),r,q,c,d));
-  const _t=totals({l});const o={port:(d.noport||_t.prod>=200||_t.cart>=7)?0:PORT_HT,id:Date.now(),no:'BC-'+String(ONUM++).padStart(5,'0'),date:new Date().toLocaleDateString('fr-FR'),cref:c.ref,cnom:cv(c,'nom'),liv:(d.liv!=null&&d.liv>=0&&livsOf(c)[d.liv])?{...livsOf(c)[d.liv]}:null,l,st:0,ech:c.ech||'30 jours net',note:d.note||'',src:d.src||'',...(depotOf(c)?{src:depotOf(c),st:2,bl:'BL-'+String(BLNUM++).padStart(5,'0'),regul:true}:{}),...(isMkt(c)?{benef:d.benef,benefRef:(C.find(x=>!isMkt(x)&&cv(x,'nom')===d.benef)||{}).ref||null}:{})};O.unshift(o);ODRAFT=null;OSEL=o.id;OVIEW=o.st;renderCmd()};
+  const _t=totals({l});const o={port:(d.noport||_t.prod>=200||_t.cart>=7)?0:PORT_HT,id:Date.now(),no:'BC-'+String(ONUM++).padStart(5,'0'),date:new Date().toLocaleDateString('fr-FR'),cref:c.ref,cnom:cv(c,'nom'),liv:(d.liv!=null&&d.liv>=0&&livsOf(c)[d.liv])?{...livsOf(c)[d.liv]}:null,l,st:0,ech:c.ech||'30 jours net',note:d.note||'',src:d.src||'',...(d.cmdcli?{cmdcli:d.cmdcli}:{}),...(depotOf(c)?{src:depotOf(c),st:2,bl:'BL-'+String(BLNUM++).padStart(5,'0'),regul:true}:{}),...(isMkt(c)?{benef:d.benef,benefRef:(C.find(x=>!isMkt(x)&&cv(x,'nom')===d.benef)||{}).ref||null}:{})};O.unshift(o);ODRAFT=null;OSEL=o.id;OVIEW=o.st;renderCmd()};
 }
 $('omail').onclick=()=>{MODPAN=null;EMIMP={txt:'',res:null};ODRAFT=null;OSEL=null;renderCmd()};
 $('onew').onclick=()=>{MODPAN=null;EMIMP=null;ODRAFT={cref:null,q:{},compact:innerWidth<700};OSEL=null;renderCmd()};
