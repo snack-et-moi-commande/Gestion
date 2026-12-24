@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f3d34"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gestion S&amp;M"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Snack &amp; Moi — Gestion (maquette)</title>
 <meta name="claude:search" content="Maquette cliquable d'un outil de gestion commerciale pour une biscuiterie artisanale : catalogue d'articles avec fiche détaillée (prix, coûts, marges, stock par emplacement et par lot), vue du stock et saisie de production qui crée automatiquement le numéro de lot et la DDM, planning de production sur 15 jours de stock, et inventaire chiffré de fin d'année (produits finis, matières premières, emballages). Interface noir et blanc avec un accent vert menthe, utilisable sur ordinateur et téléphone. Parcours commande, préparation avec lots, bon de livraison et facture. Fiches clients avec secteur de tournée, conditions et mode de règlement. Sorte de mini ERP ou CRM maison.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1114,8 +1114,8 @@ function gmailUrl(href){const to=decodeURIComponent(href.slice(7).split('?')[0])
 function openMailNow(href,how){if(how==='gmail'){window.open(gmailUrl(href),'_blank','noopener')}else location.href=href}
 function openMail(href,how){if(how){setMailPref(how);return openMailNow(href,how)}
  const d=document.createElement('dialog');d.className='mailch';const p=mailPref()||'gmail';
- const b=(k,l)=>`<button type="button" class="go${p===k?'':' sec'}" data-mc="${k}" style="margin-top:8px;width:100%">${l}</button>`;
- d.innerHTML=`<p style="margin:0 0 4px;font-weight:600">Envoyer avec :</p>${p==='gmail'?b('gmail','Gmail')+b('os',"Messagerie de l'ordinateur"):b('os',"Messagerie de l'ordinateur")+b('gmail','Gmail')}<button type="button" class="go sec" data-mc="x" style="margin-top:14px;width:100%">Annuler</button>`;
+ const off=!navigator.onLine;const b=(k,l)=>k==='gmail'&&off?`<button type="button" class="go sec" disabled style="margin-top:8px;width:100%;opacity:.5">Gmail (réseau nécessaire)</button>`:`<button type="button" class="go${p===k&&!(off&&k!=='os')?'':' sec'}" data-mc="${k}" style="margin-top:8px;width:100%">${l}</button>`;
+ d.innerHTML=`<p style="margin:0 0 4px;font-weight:600">Envoyer avec :</p>${off?'<p style="margin:0 0 4px;font-size:13px">Pas de réseau : la messagerie du téléphone enverra le message dès que le réseau revient.</p>':''}${p==='gmail'&&!off?b('gmail','Gmail')+b('os',"Messagerie de l'ordinateur"):b('os',"Messagerie de l'ordinateur")+b('gmail','Gmail')}<button type="button" class="go sec" data-mc="x" style="margin-top:14px;width:100%">Annuler</button>`;
  d.style.cssText='border:none;border-radius:14px;padding:18px;max-width:320px;width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.25)';
  document.body.appendChild(d);d.addEventListener('close',()=>d.remove());
  d.onclick=e=>{const k=e.target.closest('[data-mc]');if(!k){if(e.target===d)d.close();return}const v=k.dataset.mc;d.close();if(v!=='x'){setMailPref(v);openMailNow(href,v)}};
@@ -1700,8 +1700,17 @@ window.SET_PWD=/type=(invite|recovery|signup)/.test(location.hash);
 const SB=window.supabase.createClient(SB_URL,SB_KEY);window.SB=SB;
 const ME={role:null,nom:'',comId:null};const COMID={},COMREF={};
 const COST=['brut','mat','emb','pr'];
+/* --- copie locale (hors ligne) : IndexedDB --- */
+const IDB={p:null,db(){return this.p||(this.p=new Promise((ok,ko)=>{const r=indexedDB.open('sm-gestion',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
+ async get(k){try{const d=await this.db();return await new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(undefined)})}catch(e){return undefined}},
+ async put(k,v){try{const d=await this.db();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>{console.warn(t.error);ok()}})}catch(e){console.warn(e)}}};
+let UID=null,OFFLINE=false;
+const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout|offline/i.test(String(e&&e.message||e));
+const AUTHKEY='sb-yyckeyhwawsrlzejsnjo-auth-token';
+function storedUser(){try{const j=JSON.parse(localStorage.getItem(AUTHKEY)||'null');return j&&j.user||null}catch(e){return null}}
 async function all(tab,sel,ord){let out=[],from=0;for(;;){const{data,error}=await SB.from(tab).select(sel).order(ord).range(from,from+999);if(error)throw new Error(tab+' : '+error.message);out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
 async function loadAll(){
+ if(OFFLINE)return loadCache();
  const [arts,couts,coms,clis,dos,pros,regs]=await Promise.all([all('articles','ref,ref_lmb,libelle,gamme,poids_g,par_carton,ean,tva,tarif_btob,tarif_origine,tarif_distrib,prix_public,fiche','ref'),
   ME.role==='direction'?all('articles_couts','article_ref,fiche_couts','article_ref'):Promise.resolve([]),all('commerciaux','id,ref,nom,statut,taux,email,tel,fiche','id'),
   all('clients','ref,nom,categorie,secteur,cp,ville,commercial_id,fiche','ref'),all('crm_dossiers','id,data','id'),all('crm_propositions','id,data','id'),all('crm_reglages','key,value','key')]);
@@ -1715,7 +1724,21 @@ async function loadAll(){
  window.__HIST=all('ventes_historique','date_vente,client_ref,client_nom,article_lmb,article_ref,libelle,categorie,qte,ca_ht','id').then(rows=>{
   const J={d:[],a:[],c:[],r:[]},di={},ai={},ci={};rows.sort((x,y)=>x.date_vente<y.date_vente?-1:1);
   rows.forEach(r=>{const d=r.date_vente;if(di[d]==null){di[d]=J.d.length;J.d.push(d)}const ak=r.article_lmb+'|'+(r.article_ref||'');if(ai[ak]==null){ai[ak]=J.a.length;J.a.push([r.article_lmb,r.libelle,r.categorie,r.article_ref||r.article_lmb])}
-   if(ci[r.client_ref]==null){ci[r.client_ref]=J.c.length;J.c.push([r.client_ref,r.client_nom])}J.r.push([di[d],ai[ak],ci[r.client_ref],+r.qte,+r.ca_ht])});return J}).catch(e=>{console.warn(e);return null})}
+   if(ci[r.client_ref]==null){ci[r.client_ref]=J.c.length;J.c.push([r.client_ref,r.client_nom])}J.r.push([di[d],ai[ak],ci[r.client_ref],+r.qte,+r.ca_ht])});IDB.put('hist:'+UID,J);return J}).catch(e=>{console.warn(e);return IDB.get('hist:'+UID)})}
+async function loadCache(){const st=await IDB.get('state:'+UID);if(!st)throw new Error("pas de copie dans ce téléphone : connectez-vous une première fois avec du réseau");
+ window.__A=st.A;window.__COMS=st.COMS;window.__C=st.C;window.__O=st.O;window.__PRS=st.PRS;window.__REG=st.REG||{};if(st.MODS)window.__REG.MODS=st.MODS;
+ Object.assign(COMID,st.COMID||{});Object.assign(COMREF,st.COMREF||{});window.__CACHE=st;window.__HIST=IDB.get('hist:'+UID);return st}
+/* enregistre l'état complet dans le téléphone (après chaque modification) */
+let SAVE_T=null;
+function saveLocal(){if(!UID||typeof C==='undefined')return;clearTimeout(SAVE_T);SAVE_T=setTimeout(()=>{try{
+ IDB.put('state:'+UID,{at:Date.now(),A,COMS,C:C.map(c=>({...c,...(CE[c.ref]||{})})),O,PRS,REG:window.__REG,MODS,COMID,COMREF,LAST,nums:{ONUM,BLNUM,FANUM,PNUM}})}catch(e){console.warn(e)}},300)}
+function pendingOf(st){const P={pro:[],dos:[],cli:[],gone:[]};if(!st||!st.LAST)return P;const L=st.LAST;
+ (st.PRS||[]).filter(x=>x.cref).forEach(x=>{if(L.pro?.[x.id]!==JSON.stringify(x))P.pro.push(x)});
+ (st.O||[]).filter(x=>!x.ex&&x.cref).forEach(x=>{if(L.dos?.[x.id]!==JSON.stringify(x))P.dos.push(x)});
+ (st.C||[]).filter(m=>m.ref&&m.nom).forEach(m=>{if(L.cli?.[m.ref]!==JSON.stringify(m))P.cli.push(m)});
+ const cur=new Set((st.PRS||[]).map(x=>String(x.id)));P.gone=Object.keys(L.pro||{}).filter(id=>!cur.has(String(id)));return P}
+function nPending(){try{const ch=changed(),cur=new Set(PRS.filter(x=>x.cref).map(x=>String(x.id)));return Object.values(ch).reduce((t,a)=>t+a.length,0)+Object.keys(LAST.pro||{}).filter(id=>!cur.has(String(id))).length}catch(e){return 0}}
+function offStat(){const n=nPending();stat('Hors ligne'+(n?` · ${n} en attente`:''),'w')}
 /* --- enregistrement automatique : tout ce qui a changé part dans la base --- */
 const LAST={};let SYNC_T=null,SYNCING=false,AGAIN=false;
 const stat=(t,cls)=>{const e=document.getElementById('sync');if(e){e.textContent=t;e.className=cls||''}};
@@ -1726,8 +1749,23 @@ function items(){const o={};
  return o}
 function snapshot(){const o=items();for(const k in o){LAST[k]={};o[k].forEach(([id,v])=>LAST[k][id]=JSON.stringify(v))}}
 function changed(){const o=items(),ch={};for(const k in o){ch[k]=o[k].filter(([id,v])=>{const j=JSON.stringify(v);return LAST[k]?.[id]!==j})}return ch}
-async function sync(){if(SYNCING){AGAIN=true;return}SYNCING=true;
- try{const ch=changed(),cur=new Set(PRS.filter(x=>x.cref).map(x=>String(x.id))),gone=Object.keys(LAST.pro||{}).filter(id=>!cur.has(String(id))),n=Object.values(ch).reduce((t,a)=>t+a.length,0)+gone.length;if(!n){SYNCING=false;return}stat('Enregistrement…','w');
+async function renumber(ch){/* numéros pris entre-temps par un autre (saisie hors ligne) : on prend le suivant */
+ const nw=k=>(ch[k]||[]).filter(([id])=>LAST[k]?.[id]==null);const np=nw('pro'),nd=nw('dos');if(!np.length&&!nd.length)return;
+ const [a,b]=await Promise.all([SB.from('crm_propositions').select('id,data->>no'),SB.from('crm_dossiers').select('id,data->>no,data->>bl,data->>fa')]);
+ if(a.error||b.error)throw new Error((a.error||b.error).message);
+ const taken={};const mark=(id,v)=>{if(v)(taken[v]=taken[v]||new Set()).add(String(id))};
+ (a.data||[]).forEach(r=>mark(r.id,r.no));(b.data||[]).forEach(r=>{mark(r.id,r.no);mark(r.id,r.bl);mark(r.id,r.fa)});
+ const all=[...O,...PRS],mine=new Set([...np,...nd].map(([,o])=>o));
+ const fix=(o,f)=>{const v=o[f];if(!v)return;const others=taken[v];if(!others||[...others].every(x=>x===String(o.id)))return;
+  const m=String(v).match(/^(.*?)(\d+)$/);if(!m)return;const pre=m[1],w=m[2].length;
+  let mx=0;Object.keys(taken).concat(all.map(x=>x[f])).forEach(x=>{const k=String(x||'');if(k.startsWith(pre)){const d=k.slice(pre.length);if(/^\d+$/.test(d))mx=Math.max(mx,+d)}});
+  const nv=pre+String(mx+1).padStart(w,'0');mine.forEach(x=>{if(x!==o)for(const kk in x)if(x[kk]===v)x[kk]=nv});o[f]=nv;mark(o.id,nv);
+  if(Array.isArray(o.hist))o.hist.push({at:new Date().toLocaleString('fr-FR'),t:`Numéro ${v} déjà pris : renuméroté ${nv}`});
+  if(/^PR-/.test(nv))PNUM=Math.max(PNUM,mx+2);else if(/^BC-/.test(nv))ONUM=Math.max(ONUM,mx+2);else if(/^BL-/.test(nv))BLNUM=Math.max(BLNUM,mx+2);else FANUM=Math.max(FANUM,mx+2)};
+ np.forEach(([,o])=>fix(o,'no'));nd.forEach(([,o])=>{fix(o,'no');fix(o,'bl');fix(o,'fa')})}
+async function sync(){if(SYNCING){AGAIN=true;return}SYNCING=true;saveLocal();
+ if(!navigator.onLine){offStat();SYNCING=false;return}
+ try{await renumber(changed());const ch=changed(),cur=new Set(PRS.filter(x=>x.cref).map(x=>String(x.id))),gone=Object.keys(LAST.pro||{}).filter(id=>!cur.has(String(id))),n=Object.values(ch).reduce((t,a)=>t+a.length,0)+gone.length;if(!n){SYNCING=false;return}stat('Enregistrement…','w');
   const up=async(tab,rows,onc)=>{if(!rows.length)return;const{error}=await SB.from(tab).upsert(rows,onc?{onConflict:onc}:undefined);if(error)throw new Error(error.message)};
   const comIdOf=m=>ME.role==='commercial'?ME.comId:(COMID[m.com]||null);
   if(ch.com)await up('commerciaux',ch.com.map(([r,m])=>({ref:r,nom:m.nom,statut:['Agent commercial','VRP','Attaché commercial'].includes(m.statut)?m.statut:'Agent commercial',taux:+String(m.taux||0).replace(',','.')||0,email:m.mail||null,tel:m.tel||null,fiche:m})),'ref');
@@ -1740,10 +1778,10 @@ async function sync(){if(SYNCING){AGAIN=true;return}SYNCING=true;
   if(gone.length){const{error}=await SB.from('crm_propositions').delete().in('id',gone.map(Number));if(error)throw new Error(error.message);gone.forEach(id=>delete LAST.pro[id])}
   if(ch.mods&&ch.mods.length)await up('crm_reglages',[{key:'MODS',value:MODS,maj_le:new Date().toISOString()}]);
   for(const k in ch){LAST[k]=LAST[k]||{};ch[k].forEach(([id,v])=>LAST[k][id]=JSON.stringify(v))}
-  stat('✓ Enregistré','ok')}
- catch(e){stat('⚠ Non enregistré : '+e.message,'ko');console.error(e)}
+  OFFLINE=false;stat('✓ Enregistré','ok');saveLocal()}
+ catch(e){if(isNetErr(e)){offStat();clearTimeout(window.__RETRY);window.__RETRY=setTimeout(sync,30000)}else{stat('⚠ Non enregistré : '+e.message,'ko');console.error(e)}}
  SYNCING=false;if(AGAIN){AGAIN=false;sync()}}
-const later=()=>{clearTimeout(SYNC_T);SYNC_T=setTimeout(sync,1200)};
+const later=()=>{saveLocal();clearTimeout(SYNC_T);SYNC_T=setTimeout(sync,1200)};
 /* --- toute erreur s'affiche en bas de l'écran (pour pouvoir la signaler) --- */
 const ERRBAR=m=>{let e=document.getElementById('errbar');if(!e){e=document.createElement('div');e.id='errbar';e.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9998;background:#fdecea;color:#b3261e;border:1px solid #b3261e;border-radius:10px;padding:10px 12px;font:13px system-ui';e.onclick=()=>e.remove();document.body.appendChild(e)}e.textContent='Erreur : '+m+' (touchez pour fermer)'};
 window.addEventListener('error',e=>ERRBAR(e.message||String(e)));window.addEventListener('unhandledrejection',e=>ERRBAR((e.reason&&e.reason.message)||String(e.reason)));
@@ -1758,17 +1796,30 @@ async function startApp(){
  CE={};O=window.__O;PRS=window.__PRS;COMS=window.__COMS;if(window.__REG.MODS)MODS=window.__REG.MODS;
  const Y=new Date().getFullYear();
  ONUM=maxNum([...O.map(o=>o.no),...O.map(o=>o.prop)],/BC-(\d+)/)+1;BLNUM=maxNum(O.map(o=>o.bl),/BL-(\d+)/)+1;FANUM=maxNum(O.map(o=>o.fa),new RegExp('FA-'+Y+'-(\\d+)'))+1;PNUM=maxNum(PRS.map(p=>p.no),/PR-(\d+)/)+1;
- snapshot();
+ if(OFFLINE){const st=window.__CACHE;for(const k in st.LAST||{})LAST[k]=st.LAST[k]}
+ else{snapshot();/* saisies faites hors ligne et pas encore envoyées : on les reprend par-dessus la base */
+  const P=pendingOf(await IDB.get('state:'+UID));
+  P.pro.forEach(x=>{const i=PRS.findIndex(y=>String(y.id)===String(x.id));if(i<0)PRS.push(x);else PRS[i]=x});
+  P.dos.forEach(x=>{const i=O.findIndex(y=>String(y.id)===String(x.id));if(i<0)O.push(x);else O[i]=x});
+  P.cli.forEach(m=>{const i=C.findIndex(c=>c.ref===m.ref);if(i<0)C.push(m);else C[i]=m});
+  P.gone.forEach(id=>{const i=PRS.findIndex(y=>String(y.id)===String(id));if(i>=0)PRS.splice(i,1)});
+  PNUM=Math.max(PNUM,maxNum(PRS.map(p=>p.no),/PR-(\d+)/)+1);ONUM=Math.max(ONUM,maxNum(O.map(o=>o.no),/BC-(\d+)/)+1);
+  if(P.pro.length+P.dos.length+P.cli.length+P.gone.length)setTimeout(sync,1500)}
+ saveLocal();
  document.getElementById('login').style.display='none';
- document.querySelector('header')?.insertAdjacentHTML('beforeend',`<span class="who">${ME.nom} · <span id="sync">✓ À jour</span> · <button class="link" id="lg-out" type="button">se déconnecter</button></span>`);
- document.getElementById('lg-out').onclick=async()=>{await sync();await SB.auth.signOut();location.reload()};
+ document.querySelector('header')?.insertAdjacentHTML('beforeend',`<span class="who">${ME.nom} · <span id="sync">${OFFLINE?'Hors ligne':'✓ À jour'}</span> · <button class="link" id="lg-out" type="button">se déconnecter</button></span>`);
+ document.getElementById('lg-out').onclick=async()=>{if(nPending()&&!navigator.onLine&&!confirm('Des saisies ne sont pas encore envoyées (pas de réseau). Se déconnecter les effacera de ce téléphone. Continuer ?'))return;await sync();try{const d=await IDB.db();d.transaction('kv','readwrite').objectStore('kv').clear()}catch(e){}await SB.auth.signOut();location.reload()};
  const cur=document.querySelector('[data-v][aria-selected=true]')||document.querySelector('[data-v]');if(cur)cur.click();
  ['click','change','input','keyup'].forEach(ev=>document.addEventListener(ev,later,true));
- window.addEventListener('beforeunload',e=>{const ch=changed();if(Object.values(ch).some(a=>a.length)){sync();e.preventDefault();e.returnValue=''}});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)sync()});
+ window.addEventListener('beforeunload',()=>{saveLocal();if(navigator.onLine&&nPending())sync()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveLocal();sync()}});
+ window.addEventListener('offline',offStat);window.addEventListener('online',()=>{stat('Reconnexion…','w');setTimeout(async()=>{try{await SB.auth.getSession()}catch(e){}sync();if(!nPending())stat('✓ À jour','ok')},1500)});
+ if(OFFLINE)offStat();
 }
-async function enter(session){
- const{data,error}=await SB.from('profils').select('nom,role,commercial_id').eq('user_id',session.user.id).maybeSingle();
+async function enter(session){UID=session.user.id;
+ let{data,error}=OFFLINE?{data:null,error:{message:'hors ligne'}}:await SB.from('profils').select('nom,role,commercial_id').eq('user_id',session.user.id).maybeSingle().then(r=>r,e=>({data:null,error:e}));
+ if(data)IDB.put('prof:'+UID,data);
+ else if(error&&(OFFLINE||isNetErr(error))){const p=await IDB.get('prof:'+UID);if(p){data=p;error=null;OFFLINE=true}}
  const r=data&&data.role;const msg=document.getElementById('lg-msg');
  if(r==='production'){msg.innerHTML='Ce compte est celui du labo : utilisez <a href="https://snack-et-moi-commande.github.io/Production/">l\'outil de production</a>.';await SB.auth.signOut();return}
  if(!['direction','commercial_plus','commercial'].includes(r)){msg.textContent=error?error.message:"Ce compte n'a pas encore d'accès à la gestion.";await SB.auth.signOut();return}
@@ -1785,7 +1836,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(a!==b){m.textContent='Les deux mots de passe sont différents.';return}const{error}=await SB.auth.updateUser({password:a});if(error){m.textContent=error.message;return}
   history.replaceState(null,'',location.pathname);const{data}=await SB.auth.getSession();document.getElementById('pw-form').style.display='none';document.getElementById('lg-form').style.display='block';enter(data.session)};
  SB.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY')window.SET_PWD=true;if(s)setTimeout(()=>go(s),0)});
- SB.auth.getSession().then(({data})=>go(data.session));
+ const offlineStart=async()=>{const u=storedUser();if(!u||started)return false;const p=await IDB.get('prof:'+u.id);if(!p)return false;OFFLINE=true;go({user:u});return true};
+ if(!navigator.onLine)offlineStart();
+ SB.auth.getSession().then(async({data})=>{if(data.session)go(data.session);else if(!started&&!(await offlineStart())&&!navigator.onLine)document.getElementById('lg-msg').textContent="Pas de réseau : la première connexion sur ce téléphone doit se faire avec du réseau."}).catch(()=>offlineStart());
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e));
 });
 
 })();
