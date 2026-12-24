@@ -1787,7 +1787,8 @@ const ERRBAR=m=>{let e=document.getElementById('errbar');if(!e){e=document.creat
 window.addEventListener('error',e=>ERRBAR(e.message||String(e)));window.addEventListener('unhandledrejection',e=>ERRBAR((e.reason&&e.reason.message)||String(e.reason)));
 /* --- démarrage de l'outil une fois les données chargées --- */
 function maxNum(list,re){return list.reduce((m,x)=>{const k=String(x||'').match(re);return k?Math.max(m,+k[1]):m},0)}
-async function startApp(){
+let APP_STARTED=false;
+async function startApp(){if(APP_STARTED)return;APP_STARTED=true;
  document.getElementById('login').innerHTML='<div class="card" style="padding:22px">Chargement des données…</div>';
  await loadAll();
  const s=document.createElement('script');s.textContent=document.getElementById('app-src').textContent;document.body.appendChild(s);
@@ -1829,7 +1830,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let started=false;const go=s=>{if(started||!s)return;started=true;if(window.SET_PWD){document.getElementById('lg-form').style.display='none';document.getElementById('pw-form').style.display='block';return}enter(s)};
  document.getElementById('lg-form').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('lg-msg');m.textContent='Connexion…';
   const{data,error}=await SB.auth.signInWithPassword({email:document.getElementById('lg-mail').value.trim(),password:document.getElementById('lg-pass').value});
-  if(error){m.textContent="Connexion refusée : vérifiez l'adresse et le mot de passe.";return}m.textContent='';started=true;enter(data.session)};
+  if(error){m.textContent="Connexion refusée : vérifiez l'adresse et le mot de passe.";return}m.textContent='';if(!started){started=true;enter(data.session)}};
  document.getElementById('lg-forgot').onclick=async()=>{const m=document.getElementById('lg-msg'),mail=document.getElementById('lg-mail').value.trim();if(!mail){m.textContent="Tapez d'abord votre adresse e-mail.";return}
   await SB.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname});m.textContent='Si ce compte existe, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe.'};
  document.getElementById('pw-form').onsubmit=async e=>{e.preventDefault();const a=document.getElementById('pw-1').value,b=document.getElementById('pw-2').value,m=document.getElementById('pw-msg');
