@@ -906,13 +906,23 @@ function habApply(r){const H=[...O.filter(o=>o.cref===r.cref),...(HO[r.cref]||[]
  if(m&&last.l.length===1&&A.find(y=>y.ref===last.l[0].ref)){const x=last.l[0],a=A.find(y=>y.ref===x.ref);const u=/kilo|kg|sac\b|sacs/.test(m[2])||(/crackers|txips|chips/.test(m[2])&&/vrac/i.test(a.gamme))?'kg':/carton/.test(m[2])?'carton':'sachet';
   r.L=[{txt:`Comme d'habitude : ${m[1]} ${m[2]}`,q:+m[1],unit:u==='kg'&&!/vrac/i.test(a.gamme)?'sachet':u,ref:x.ref,warn:u==='kg'&&!/vrac/i.test(a.gamme)?'Quantité en kilos mais l\'article habituel n\'est pas du vrac, à vérifier':''}]}
  else r.L=last.l.map(x=>({txt:`Comme d'habitude : ${x.lib}`,q:x.q,unit:'sachet',ref:A.find(y=>y.ref===x.ref)?x.ref:'',warn:A.find(y=>y.ref===x.ref)?'':'Ancien article, choisissez le remplaçant'}))}
+/* Lecture d'un PDF (texte) ou d'une image (OCR) dans le navigateur */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfDoc(buf){await loadJs(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return pdfjsLib.getDocument({data:buf}).promise}
+async function pdfText(buf){const doc=await pdfDoc(buf);const out=[];for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);const tc=await pg.getTextContent();const rows=[];
+  tc.items.forEach(it=>{if(!it.str.trim())return;const y=it.transform[5],x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,c:[]};rows.push(r)}r.c.push({x,t:it.str})});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>out.push(r.c.sort((a,b)=>a.x-b.x).map(c=>c.t).join('  ')))}return out.join('\n')}
+async function imgText(f,msg){msg('Préparation de la lecture…');await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const r=await Tesseract.recognize(f,'fra',{logger:m=>{if(m.status==='recognizing text')msg('Reconnaissance du texte… '+Math.round(m.progress*100)+' %')}});return r.data.text}
+async function fileToText(f,msg){if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'')){msg('Lecture du PDF…');const buf=await f.arrayBuffer();const t=await pdfText(buf.slice(0));if(t.replace(/\s/g,'').length>20)return t;
+  const doc=await pdfDoc(buf.slice(0));let all='';for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);const v=pg.getViewport({scale:2});const cv2=document.createElement('canvas');cv2.width=v.width;cv2.height=v.height;await pg.render({canvasContext:cv2.getContext('2d'),viewport:v}).promise;all+=await imgText(cv2,msg)+'\n'}return all}
+ return imgText(f,msg)}
 function renderEmImp(p){const E=EMIMP;
  const opts=A.filter(a=>a.btob!=null&&/Crackers sachet|TXIPS|vrac|Mini/i.test(a.gamme));
  const r=E.res;
  p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><h2>Commande reçue par e-mail</h2>
  <p class="note">Collez l'e-mail du client (avec l'en-tête si possible). L'outil retrouve le client et les articles ; vous vérifiez, puis la commande s'ouvre en brouillon comme une saisie normale.</p>
- <textarea id="emtx" rows="8" style="width:100%" placeholder="Collez l'e-mail ici…">${esc(E.txt)}</textarea>
- <div class="bar"><button class="btn pri" id="emgo" type="button">Analyser l'e-mail</button></div>
+ <textarea id="emtx" rows="8" style="width:100%" placeholder="Collez l'e-mail ici… ou une capture d'écran (Ctrl+V), ou déposez un PDF">${esc(E.txt)}</textarea>
+ <div class="bar"><button class="btn pri" id="emgo" type="button">Analyser l'e-mail</button><label class="btn" for="emfile" style="cursor:pointer">PDF ou image…</label><input type="file" id="emfile" accept="application/pdf,image/*" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="Choisir un PDF ou une image de commande"><span class="note" id="emst"></span></div>
  ${r?`<h3>Client</h3>${r.cands.length?`<select id="emcl" style="width:100%" class="req ${r.cref?'':'bad'}"><option value="">— choisir le client —</option>${r.cands.map(x=>`<option value="${x.c.ref}" ${x.c.ref===r.cref?'selected':''}>${esc(cv(x.c,'nom'))} · ${esc(x.c.ville||'')} · ${esc(x.c.contact||'')}</option>`).join('')}</select>`:`<p class="note">Aucun client reconnu dans l'e-mail : choisissez-le ci-dessous. L'outil retiendra l'expéditeur pour la prochaine fois.</p><select id="emcl" style="width:100%" class="req ${r.cref?'':'bad'}"><option value="">— choisir le client —</option>${C.filter(x=>x.cat==='B2B'&&isOpen(x)).sort((a,b)=>cv(a,'nom').localeCompare(cv(b,'nom'))).map(x=>`<option value="${x.ref}" ${x.ref===r.cref?'selected':''}>${esc(cv(x,'nom'))} · ${esc(x.ville||'')}</option>`).join('')}</select>`}
  <h3>Articles</h3>${r.habMsg?`<p class="note"><span class="st n">↻ Comme d'habitude</span> ${esc(r.habMsg)}</p>`:''}${r.L.map((l,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><small>« ${esc(l.txt.slice(0,80))} »</small>${l.warn?`<br><span class="st w">! ${esc(l.warn)}</span>`:''}<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input data-emq="${i}" type="number" min="0" value="${l.q}" aria-label="Quantité" style="width:70px;flex:0 0 70px"><select data-emu="${i}" aria-label="Unité" style="flex:0 0 auto"><option ${l.unit==='carton'?'selected':''} value="carton">carton(s)</option><option ${l.unit==='sachet'?'selected':''} value="sachet">sachet(s)</option><option ${l.unit==='kg'?'selected':''} value="kg">kg (sacs vrac 1 kg)</option></select><select data-emr="${i}" aria-label="Article" class="req ${l.ref?'':'bad'}" style="flex:1 1 220px;min-width:0"><option value="">— article —</option>${opts.map(a=>`<option value="${esc(a.ref)}" ${a.ref===l.ref?'selected':''}>${esc(a.lib)}</option>`).join('')}</select></div></div>`).join('')||'<p class="note">Aucune quantité trouvée (ex. « x2 cartons crackers piment »).</p>'}
  <label class="note" for="emno" style="display:block;margin-top:10px">Remarque reprise sur la commande</label><textarea id="emno" rows="2" style="width:100%">${esc(r.note)}</textarea>
@@ -920,6 +930,11 @@ function renderEmImp(p){const E=EMIMP;
  $('ocl').onclick=()=>{EMIMP=null;renderCmd()};
  $('emtx').oninput=e=>{E.txt=e.target.value};
  $('emgo').onclick=()=>{E.txt=$('emtx').value;E.res=parseMail(E.txt);renderEmImp(p)};
+ const emFile=async f=>{if(!f)return;const st=$('emst');try{st.textContent='Lecture en cours…';const t=await fileToText(f,m=>{if($('emst'))$('emst').textContent=m});if(!t.trim()){st.textContent='Aucun texte trouvé dans ce fichier.';return}E.txt=t;E.res=parseMail(t);renderEmImp(p)}catch(e){console.warn(e);if($('emst'))$('emst').textContent=navigator.onLine?'Lecture impossible'+(e&&e.message?' : '+e.message:' (bibliothèque non chargée, vérifiez le réseau)'):'Il faut du réseau pour lire un PDF ou une image.'}};
+ $('emfile').onchange=e=>emFile(e.target.files[0]);
+ $('emtx').addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.kind==='file'&&/^image\/|pdf/.test(i.type));if(it){e.preventDefault();emFile(it.getAsFile())}});
+ $('emtx').addEventListener('dragover',e=>e.preventDefault());
+ $('emtx').addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f){e.preventDefault();emFile(f)}});
  if(!r)return;
  if($('emcl'))$('emcl').onchange=e=>{r.cref=e.target.value;if(r.hab&&r.cref)habApply(r);renderEmImp(p)};
  p.querySelectorAll('[data-emq]').forEach(x=>x.onchange=()=>{r.L[+x.dataset.emq].q=+x.value||0});
