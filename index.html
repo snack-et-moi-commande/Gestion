@@ -265,7 +265,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 </div>
 <div id="s-com">
 <h2 style="font-size:22px">Calcul des commissions</h2>
-<p class="note">Base : factures <b>réglées</b> pendant la période ci-dessus, CA HT, des clients rattachés à chaque commercial (le commercial est figé sur la facture au moment où elle est émise). Le taux vient de la fiche du commercial (onglet Contacts → Commerciaux).</p>
+<p class="note">Hors revente d'huile ; dépôts-vente : HT facturé moins la prestation du magasin (30 %). Base : factures <b>réglées</b> pendant la période ci-dessus, CA HT, des clients rattachés à chaque commercial (le commercial est figé sur la facture au moment où elle est émise). Le taux vient de la fiche du commercial (onglet Contacts → Commerciaux).</p>
 <div class="bar"><select id="kcom" aria-label="Commercial"><option value="">Tous les commerciaux</option></select><button class="btn pri" id="kgo" type="button">Calculer</button><button class="btn" id="kcopy" type="button">Copier pour Excel</button><span class="ok" id="kmsg"></span></div>
 <div id="kres"></div>
 </div>
@@ -575,7 +575,7 @@ function renderCli(){
  $('cfacts').innerHTML=`<div class="fact"><strong>${n}</strong><span>clients professionnels</span></div><div class="fact"><strong>${orig}</strong><span>au tarif « origine » (2,44 €)</span></div><div class="fact hi"><strong>${nr}</strong><span>sans mode de règlement défini (LMB : « au choix du client »)</span></div><div class="fact"><strong>${C.filter(c=>c.pays==='Espagne').length}</strong><span>clients en Espagne</span></div>`;}
  const q=$('cq').value.toLowerCase(),fr=CSEG==='B2B'&&$('cr').checked,EC={};if(fr)CS.forEach(c=>{EC[c.ref]=echuOf(c)});
  let L=CS.filter(c=>(!fr||EC[c.ref]>0.005)&&(c.nom+' '+c.ville+' '+c.contact+' '+c.cp+' '+c.ref).toLowerCase().includes(q));if(fr)L.sort((a,b)=>EC[b.ref]-EC[a.ref]);
- $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat==='B2B'?' · '+esc(cv(c,'sect')):(c.mail?' · '+esc(c.mail):'')}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
+ $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat!=='B2B'&&c.mail?' · '+esc(c.mail):''}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
  renderCFiche();
 }
 
@@ -598,15 +598,14 @@ function renderBulk(){
  <div class="bar"><button class="btn" id="bcopy" type="button">Copier la liste pour Excel</button><span class="ok" id="bmsg"></span></div>
  <textarea id="bpaste" rows="5" style="width:100%;font:13px monospace" placeholder="Collez ici les lignes copiées depuis Excel"></textarea>
  <div class="bar"><button class="btn pri" id="bcheck" type="button">Vérifier</button></div>
- <h3>2. Par secteur de tournée</h3>
- <div class="bar"><select id="bsect" aria-label="Secteur"><option value="">Tous les secteurs</option>${SECTS.map(x=>`<option value="${x}" ${x===BULK.sect?'selected':''}>${esc(SLAB[x])}</option>`).join('')}</select><select id="bcom" aria-label="Commercial">${cOpt}</select><button class="btn" id="bsec" type="button">Préparer (${nb} clients)</button></div>
+ 
  </div>${pv}`;
  $('bclose').onclick=()=>{BULK={open:false,prev:null,sect:'',com:''};renderBulk()};
- $('bsect').onchange=e=>{BULK.sect=e.target.value;renderBulk()};$('bcom').onchange=e=>{BULK.com=e.target.value};
- $('bcopy').onclick=async()=>{const rows=[['Réf client','Client','Ville','Secteur','Commercial'],...B2B.map(c=>[c.ref,cv(c,'nom'),cv(c,'ville'),SLAB[cv(c,'sect')]||cv(c,'sect')||'',(comOf(c)||{}).nom?.split(' ')[0]||''])];
+ 
+ $('bcopy').onclick=async()=>{const rows=[['Réf client','Client','Ville','Commercial'],...B2B.map(c=>[c.ref,cv(c,'nom'),cv(c,'ville'),(comOf(c)||{}).nom?.split(' ')[0]||''])];
   try{await navigator.clipboard.writeText(rows.map(r=>r.map(x=>String(x??'').replace(/\t|\n/g,' ')).join('\t')).join('\n'));$('bmsg').textContent=`${B2B.length} clients copiés : collez dans Excel.`}catch(e){$('bmsg').textContent='Copie refusée par le navigateur.'}};
  const prep=pairs=>{const ch=[],unk=[];let same=0;pairs.forEach(([ref,cm,raw])=>{const c=C.find(x=>x.ref===ref);if(!c||cm===undefined){unk.push(raw);return}const cur=cv(c,'com')||'',nw=cm||'';if(cur===nw){same++;return}ch.push({ref,nom:cv(c,'nom'),av:(COMS.find(m=>m.ref===cur)||{}).nom||'—',ap:(COMS.find(m=>m.ref===nw)||{}).nom||'Aucun',nw})});BULK.prev={ch,unk,same};renderBulk()};
- $('bcheck').onclick=()=>{const L=$('bpaste').value.split(/\r?\n/).filter(l=>l.trim());if(!L.length)return;let h=L[0].split('\t').map(x=>x.trim().toLowerCase());let iR=h.findIndex(x=>/r[ée]f/.test(x)),iC=h.findIndex(x=>/commercial/.test(x));const body=iR>=0&&iC>=0?L.slice(1):L;if(iR<0||iC<0){iR=0;iC=4}
+ $('bcheck').onclick=()=>{const L=$('bpaste').value.split(/\r?\n/).filter(l=>l.trim());if(!L.length)return;let h=L[0].split('\t').map(x=>x.trim().toLowerCase());let iR=h.findIndex(x=>/r[ée]f/.test(x)),iC=h.findIndex(x=>/commercial/.test(x));const body=iR>=0&&iC>=0?L.slice(1):L;if(iR<0||iC<0){iR=0;iC=3}
   prep(body.map(l=>{const t=l.split('\t');const cm=comByName(t[iC]);return [String(t[iR]||'').trim(),cm===''?undefined:cm,l.split('\t').slice(0,2).join(' ')]}))};
  $('bsec').onclick=()=>{if(!BULK.com){$('bmsg').textContent='Choisissez le commercial.';return}const cm=BULK.com==='-'?null:BULK.com;prep(B2B.filter(c=>!BULK.sect||cv(c,'sect')===BULK.sect).map(c=>[c.ref,cm,c.ref]))};
  if($('bapply'))$('bapply').onclick=()=>{const n=BULK.prev.ch.length;BULK.prev.ch.forEach(x=>{(CE[x.ref]??={}).com=x.nw||''});BULK.prev=null;renderOthers();$('bmsg')&&($('bmsg').textContent=`${n} rattachements enregistrés.`)};
@@ -697,7 +696,7 @@ function renderCFiche(){
  ${cliModsHtml(c)}<h3>Contacts</h3>${CROLES.map(([k,l])=>{const d=k==='ach'?{p:'',n:c.contact,m:c.mail,mo:c.tel}:{};return `<div class="kpi" style="margin-bottom:8px"><span>${l}</span><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px">${inp(k+'_p','Prénom',d.p)}${inp(k+'_n','Nom',d.n)}${inp(k+'_f','Tél. fixe')}${inp(k+'_mo','Tél. mobile',d.mo)}</div>${inp(k+'_m','E-mail',d.m)}</div>`}).join('')}
  <label class="note" for="cfac">Factures envoyées par e-mail à</label><select id="cfac" data-ck="fac">${CROLES.map(([k,l])=>`<option value="${k}" ${(cv(c,'fac')||'cpt')===k?'selected':''}>${l}</option>`).join('')}</select>
  <h3>Commercial</h3><label class="note" for="ct">Type de client</label><select id="ct" data-ck="type">${opt(TYPES,cv(c,'type')||'À qualifier')}</select>
- <label class="note" for="csx" style="display:block;margin-top:10px">Secteur / jour de tournée</label><select id="csx" data-ck="sect">${SECTS.map(x=>`<option value="${x}" ${x===cv(c,'sect')?'selected':''}>${esc(SLAB[x])}</option>`).join('')}</select>
+ 
  <label class="note" for="ccom" style="display:block;margin-top:10px">Commercial attaché au client</label><select id="ccom" data-ck="com"><option value="">— Aucun —</option>${COMS.map(m=>`<option value="${m.ref}" ${m.ref===cv(c,'com')?'selected':''}>${esc(m.nom)} (${esc(m.statut)})</option>`).join('')}</select>
  <h3>Conditions</h3><dl><dt>Grille tarifaire</dt><dd>${esc(cv(c,'grille'))}</dd><dt>Franco</dt><dd>200 € HT</dd></dl>
   ${c.cat==='B2B'?`<label class="note" for="cdepot" style="display:block;margin-top:10px">Dépôt-vente (stock confié chez ce client)</label><select id="cdepot" data-ck="depot"><option value="aucun" ${depotOf(c)?'':'selected'}>— Non —</option>${DEP.map(l=>`<option ${depotOf(c)===l?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
@@ -770,7 +769,9 @@ const PORT_HT=20, TVA_PORT=0.2;
 let OEDIT=null,ORET=null,AVNUM=1;
 const avHT=av=>av.l.reduce((s,x)=>s+x.q*x.pu,0)+(av.port||0);
 const avTot=o=>(o.avs||[]).reduce((s,av)=>s+avHT(av)-(av.port||0),0);
-const comBase=o=>totals(o).prod-avTot(o);
+/* Commissions : pas sur la revente d'huile (sans marge, Euskal Vrak) ; dépôts-vente : HT facturé moins la prestation du magasin (30 %) */
+const COM_PREST=0.30;
+const comBase=o=>{const oil=(o.l||[]).filter(x=>/huile/i.test(x.lib||'')).reduce((s,x)=>s+x.q*x.pu,0);const b=totals(o).prod-avTot(o)-oil;const c=C.find(k=>k.ref===o.cref);return depotOf(c)?b*(1-COM_PREST):b};
 const retQ=(o,j)=>(o.avs||[]).reduce((s,av)=>s+(av.l.find(x=>x.j===j)||{q:0}).q,0);
 const isFranco=o=>{const t=totals({l:o.l});return t.prod>=200||t.cart>=7};
 document.addEventListener('change',e=>{const p=e.target.closest&&e.target.closest('[data-noport-p],[data-noport-o]');if(!p)return;
@@ -1286,7 +1287,7 @@ $('ofil').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;OFIL=+b.
 $('oq').oninput=renderCmd;
 
 // ---------- Statistiques (requêteur) ----------
-const DIMS=[['gamme','Catégorie d\'article'],['article','Article'],['famille','Famille (crackers / TXIPS)'],['ccat','Catégorie client (B2B / B2C)'],['ctype','Type de client'],['client','Client'],['sect','Secteur / tournée'],['commercial','Commercial'],['regl','Mode de règlement'],['pays','Pays']];
+const DIMS=[['gamme','Catégorie d\'article'],['article','Article'],['famille','Famille (crackers / TXIPS)'],['ccat','Catégorie client (B2B / B2C)'],['ctype','Type de client'],['client','Client'],['commercial','Commercial'],['regl','Mode de règlement'],['pays','Pays']];
 const MES=[['qte','Quantité facturée'],['ca','Chiffre d\'affaires HT'],['cattc','Chiffre d\'affaires TTC'],['nb','Nombre de factures'],['panier','Panier moyen HT'],['cout','Coût de revient'],['marge','Marge'],['margep','Marge %']];
 let RQ={dims:['gamme','article'],mes:['qte','ca','marge','margep'],det:'',sub:true,du:'2026-01-01',au:'2026-12-31'};
 const famOf=a=>/TXIPS/.test(a.gamme)?'TXIPS':/PLV/.test(a.gamme)?'PLV':'Crackers';
@@ -1404,7 +1405,7 @@ function renderTdb(){
  <p class="note"><b>Chiffres réels LMB</b> (CA HT facturé, avoirs déduits) du 21/07/2023 au ${TODD}/12/${CURY}. ${Y===CURY?`Le mois en cours est comparé à la même période de ${Y1} (1er au ${TODD}). `:''}Objectif provisoire = N-1 + x % ; la direction pourra le saisir mois par mois.</p>
  <div class="bar"><select id="tyr" aria-label="Année">${[2024,2025,2026].map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><div class="bar" style="margin:0">${[['mois','Mois'],['trim','Trimestre'],['annee','Année en cours']].map(([k,l])=>`<button class="chip" type="button" data-tper="${k}" aria-pressed="${TB.per===k}">${l}</button>`).join('')}</div>
  ${TB.per!=='annee'?`<select id="tmo" aria-label="Mois">${MOIS.slice(0,LM+1).map((m,i)=>`<option value="${i}" ${i===TB.m?'selected':''}>${m} ${Y}</option>`).join('')}</select>`:''}
- <label class="note" for="tax" style="margin-left:8px">Détail par</label><select id="tax"><option value="cat" ${TB.axe==='cat'?'selected':''}>Catégorie d'articles</option><option value="com" ${TB.axe==='com'?'selected':''}>Commercial</option><option value="sect" ${TB.axe==='sect'?'selected':''}>Secteur / tournée</option></select>${TB.axe==='com'?'<span class="note">(rattachez les clients aux commerciaux dans Contacts)</span>':''}
+ <label class="note" for="tax" style="margin-left:8px">Détail par</label><select id="tax"><option value="cat" ${TB.axe==='cat'?'selected':''}>Catégorie d'articles</option><option value="com" ${TB.axe==='com'?'selected':''}>Commercial</option></select>${TB.axe==='com'?'<span class="note">(rattachez les clients aux commerciaux dans Contacts)</span>':''}
  <label class="note" for="tobj" style="margin-left:8px">Objectif = N-1 +</label><input id="tobj" type="number" step="1" value="${OBJ.growth}" style="width:80px;flex:0 0 80px"> %</div>
  <div class="kp4">
   <div class="kpi"><span>CA HT réalisé</span><strong>${fe(n)}</strong></div>
@@ -1470,7 +1471,7 @@ function renderAct(){
  <p class="note"><b>Chiffres réels LMB</b> (factures du 21/07/2023 au 21/12/2026, clients B2B). Le rattachement aux commerciaux vient des fiches clients.<br>${ST.actif} a commandé depuis moins de ${S} mois · ${ST.nouveau} 1re commande dans les 12 derniers mois · ${ST.sommeil} dernière commande il y a ${S} à 12 mois · ${ST.perdu} plus rien depuis plus de 12 mois.</p>
  <div class="bar"><label class="note" for="asom">En sommeil après</label><select id="asom">${[2,3,4,6].map(k=>`<option value="${k}" ${k===S?'selected':''}>${k} mois sans commande</option>`).join('')}</select>
  <label class="note" for="afc" style="margin-left:8px">Commercial</label><select id="afc"><option value="">Tous</option>${COMS.map(m=>`<option value="${m.ref}" ${ACT.fcom===m.ref?'selected':''}>${esc(m.nom)}</option>`).join('')}<option value="-" ${ACT.fcom==='-'?'selected':''}>Sans commercial</option></select>
- <label class="note" for="aax" style="margin-left:8px">Détail par</label><select id="aax"><option value="com" ${ACT.axe==='com'?'selected':''}>Commercial</option><option value="sect" ${ACT.axe==='sect'?'selected':''}>Secteur / tournée</option></select></div>
+ <label class="note" for="aax" style="margin-left:8px">Détail par</label><select id="aax"><option value="com" ${ACT.axe==='com'?'selected':''}>Commercial</option></select></div>
  <div class="kp5">
   <div class="kpi"><span>Clients actifs</span><strong>${aN}</strong><span>${ev(aN,a1)}</span></div>
   <div class="kpi"><span>Nouveaux clients 2026</span><strong>${nN}</strong><span>${ev(nN,n1).replace('vs déc. 2025','vs 2025')}</span></div>
@@ -1482,9 +1483,9 @@ function renderAct(){
  <div class="chartbox"><h3>Par ${AX[2].toLowerCase()}</h3><div class="lg"><span><i style="background:var(--s-n)"></i>Actifs</span><span><i style="background:#e8a33d"></i>En sommeil</span><span><i class="tick" style="background:var(--s-obj)"></i>Actifs déc. 2025</span></div>${svg2}
  <div class="scroll"><table class="res"><tr><th>${AX[2]}</th><th class="num">Actifs</th><th class="num">Déc. 2025</th><th class="num">Nouveaux 2026</th><th class="num">En sommeil</th><th class="num">Perdus</th><th class="num">CA 12 mois</th><th class="num">CA moyen / client</th></tr>${br.map(b=>`<tr><td>${esc(b.k)}</td><td class="num">${b.act}</td><td class="num">${b.act1}</td><td class="num">${b.nouv}</td><td class="num">${b.som}</td><td class="num">${b.per}</td><td class="num">${fe(b.ca)}</td><td class="num">${fe(b.ca/Math.max(1,b.act+b.som))}</td></tr>`).join('')}<tr class="trtot"><td>Total</td><td class="num">${aN}</td><td class="num">${a1}</td><td class="num">${nN}</td><td class="num">${som}</td><td class="num">${per}</td><td class="num">${fe(caA.reduce((s,h)=>s+ca12(h,NOW),0))}</td><td class="num">${fe(moy)}</td></tr></table></div></div>
  <div class="chartbox"><div class="invhead"><h3 style="margin:0">Clients en sommeil à relancer (${rel.length})</h3><div class="bar" style="margin:0"><select id="asort" aria-label="Trier"><option value="last" ${ACT.sort==='last'?'selected':''}>Plus ancienne commande d'abord</option><option value="ca" ${ACT.sort==='ca'?'selected':''}>Plus gros CA d'abord</option></select><button class="btn" id="acopy" type="button">Copier pour Excel</button></div></div>
- <div class="scroll"><table class="res"><tr><th>Client</th><th>Ville</th><th>Commercial</th><th>Secteur</th><th>Dernière commande</th><th class="num">Sans commande</th><th class="num">CA 12 mois</th><th>Téléphone</th></tr>${rel.map(({h,l,ca})=>`<tr><td>${esc(cv(h.c,'nom'))}</td><td>${esc(h.c.ville||'')}</td><td>${esc(h.comN)}</td><td>${esc(h.sect)}</td><td>${md(l)}</td><td class="num">${NOW-l} mois</td><td class="num">${fe(ca)}</td><td>${esc(cv(h.c,'tel')||'')}</td></tr>`).join('')||'<tr><td colspan="8">Aucun client en sommeil.</td></tr>'}</table></div><p class="note" id="amsg"></p></div>`;
+ <div class="scroll"><table class="res"><tr><th>Client</th><th>Ville</th><th>Commercial</th><th>Dernière commande</th><th class="num">Sans commande</th><th class="num">CA 12 mois</th><th>Téléphone</th></tr>${rel.map(({h,l,ca})=>`<tr><td>${esc(cv(h.c,'nom'))}</td><td>${esc(h.c.ville||'')}</td><td>${esc(h.comN)}</td><td>${md(l)}</td><td class="num">${NOW-l} mois</td><td class="num">${fe(ca)}</td><td>${esc(cv(h.c,'tel')||'')}</td></tr>`).join('')||'<tr><td colspan="7">Aucun client en sommeil.</td></tr>'}</table></div><p class="note" id="amsg"></p></div>`;
  $('asom').onchange=e=>{ACT.som=+e.target.value;renderAct()};$('afc').onchange=e=>{ACT.fcom=e.target.value;renderAct()};$('aax').onchange=e=>{ACT.axe=e.target.value;renderAct()};$('asort').onchange=e=>{ACT.sort=e.target.value;renderAct()};
- $('acopy').onclick=()=>{const t=['Client\tVille\tCommercial\tSecteur\tDernière commande\tMois sans commande\tCA 12 mois\tTéléphone',...rel.map(({h,l,ca})=>[cv(h.c,'nom'),h.c.ville||'',h.comN,h.sect,md(l),NOW-l,Math.round(ca),cv(h.c,'tel')||''].join('\t'))].join('\n');navigator.clipboard?.writeText(t).then(()=>$('amsg').textContent=`${rel.length} clients copiés : collez dans Excel.`,()=>$('amsg').textContent='Copie impossible dans cet aperçu.')};
+ $('acopy').onclick=()=>{const t=['Client\tVille\tCommercial\tDernière commande\tMois sans commande\tCA 12 mois\tTéléphone',...rel.map(({h,l,ca})=>[cv(h.c,'nom'),h.c.ville||'',h.comN,md(l),NOW-l,Math.round(ca),cv(h.c,'tel')||''].join('\t'))].join('\n');navigator.clipboard?.writeText(t).then(()=>$('amsg').textContent=`${rel.length} clients copiés : collez dans Excel.`,()=>$('amsg').textContent='Copie impossible dans cet aperçu.')};
 }
 tipOn($('s-act'));
 
