@@ -753,7 +753,10 @@ let EMIMP=null;let O=[],OSEL=null,OVIEW=0,OFIL=-1,ODRAFT=null,ONUM=1,BLNUM=1,FAN
 const GR={'Tarif BtoB origine':'orig','Tarif BtoB':'btob','Tarif distrib 2026':'dist','Tarif Distributeur 2025':'dist'};
 /* client « Marketing Snack & Moi » : dégustations et échantillons gratuits, avec le bénéficiaire */
 const isMkt=c=>!!c&&(c.ref==='C-00068'||/^marketing\b/i.test(cv(c,'nom')||''));
-const priceFor=(a,c)=>{if(isMkt(c))return 0;const g=cv(c,'grille');if(g==='Tarif BtoC')return a.pub?Math.round(a.pub/1.055*100)/100:a.btob;return a[GR[g]]??a.btob};
+/* TXIPS : 2,60 € (tarif BtoB) pour tous les clients « origine », sauf ceux qui les ont toujours eues à 2,44 € (historique LMB) */
+const TX_ORIG=new Set(['C-00004','C-00250','C-00397']);
+const txOrig=c=>{const v=cv(c,'txorig');return v===''||v==null?TX_ORIG.has(c.ref):v===true||v==='oui'};
+const priceFor=(a,c)=>{if(isMkt(c))return 0;const g=cv(c,'grille');if(/TXIPS/.test(a.gamme||'')&&GR[g]==='orig'&&!txOrig(c))return a.btob;if(g==='Tarif BtoC')return a.pub?Math.round(a.pub/1.055*100)/100:a.btob;return a[GR[g]]??a.btob};
 const SOLD={};
 const isPLV=a=>/PLV/.test(a&&a.gamme||'');
 /* PLV / meubles : prix affiché (valeur du cadeau), offert par défaut */
