@@ -1111,11 +1111,16 @@ function mailPref(){try{return localStorage.getItem('sm_mail')||''}catch(e){retu
 function setMailPref(v){try{localStorage.setItem('sm_mail',v)}catch(e){}}
 function gmailUrl(href){const to=decodeURIComponent(href.slice(7).split('?')[0]),q=new URLSearchParams(href.split('?')[1]||'');
  const p=new URLSearchParams({view:'cm',fs:'1',to,su:q.get('subject')||'',body:q.get('body')||''});const me=window.__MEMAIL||'';if(me)p.set('authuser',me);return 'https://mail.google.com/mail/?'+p.toString()}
-function openMailNow(href,how){if(how==='gmail'){window.open(gmailUrl(href),'_blank','noopener')}else location.href=String(href).replace(/(%0D)?%0A/gi,'%0D%0A')} /* retours à la ligne CRLF : sinon l'appli Gmail de l'iPhone colle tout le texte */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const MOBILE=IOS||/Android/i.test(navigator.userAgent);
+/* iPhone : l'appli Gmail s'ouvre par son propre lien (garde objet et retours à la ligne) */
+function gmailApp(href){const to=decodeURIComponent(href.slice(7).split('?')[0]),q=new URLSearchParams(href.split('?')[1]||'');
+ const e=encodeURIComponent;return `googlegmail:///co?to=${e(to)}&subject=${e(q.get('subject')||'')}&body=${e(q.get('body')||'')}`}
+function openMailNow(href,how){if(how==='gmail'){if(IOS){location.href=gmailApp(href)}else window.open(gmailUrl(href),'_blank','noopener')}else location.href=String(href).replace(/(%0D)?%0A/gi,'%0D%0A')} /* retours à la ligne CRLF : sinon l'appli Gmail de l'iPhone colle tout le texte */
 function openMail(href,how){if(how){setMailPref(how);return openMailNow(href,how)}
  const d=document.createElement('dialog');d.className='mailch';const p=mailPref()||'gmail';
- const off=!navigator.onLine;const b=(k,l)=>k==='gmail'&&off?`<button type="button" class="go sec" disabled style="margin-top:8px;width:100%;opacity:.5">Gmail (réseau nécessaire)</button>`:`<button type="button" class="go${p===k&&!(off&&k!=='os')?'':' sec'}" data-mc="${k}" style="margin-top:8px;width:100%">${l}</button>`;
- d.innerHTML=`<p style="margin:0 0 4px;font-weight:600">Envoyer avec :</p>${off?'<p style="margin:0 0 4px;font-size:13px">Pas de réseau : la messagerie du téléphone enverra le message dès que le réseau revient.</p>':''}${p==='gmail'&&!off?b('gmail','Gmail')+b('os',"Messagerie de l'ordinateur"):b('os',"Messagerie de l'ordinateur")+b('gmail','Gmail')}<button type="button" class="go sec" data-mc="x" style="margin-top:14px;width:100%">Annuler</button>`;
+ const off=!navigator.onLine;const b=(k,l)=>k==='gmail'&&off&&!IOS?`<button type="button" class="go sec" disabled style="margin-top:8px;width:100%;opacity:.5">Gmail (réseau nécessaire)</button>`:`<button type="button" class="go${p===k&&!(off&&k!=='os')?'':' sec'}" data-mc="${k}" style="margin-top:8px;width:100%">${l}</button>`;
+ d.innerHTML=`<p style="margin:0 0 4px;font-weight:600">Envoyer avec :</p>${off?'<p style="margin:0 0 4px;font-size:13px">Pas de réseau : la messagerie du téléphone enverra le message dès que le réseau revient.</p>':''}${p==='gmail'&&!off?b('gmail',IOS?'Appli Gmail':'Gmail')+b('os',MOBILE?'Messagerie du téléphone':"Messagerie de l'ordinateur"):b('os',MOBILE?'Messagerie du téléphone':"Messagerie de l'ordinateur")+b('gmail',IOS?'Appli Gmail':'Gmail')}<button type="button" class="go sec" data-mc="x" style="margin-top:14px;width:100%">Annuler</button>`;
  d.style.cssText='border:none;border-radius:14px;padding:18px;max-width:320px;width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.25)';
  document.body.appendChild(d);d.addEventListener('close',()=>d.remove());
  d.onclick=e=>{const k=e.target.closest('[data-mc]');if(!k){if(e.target===d)d.close();return}const v=k.dataset.mc;d.close();if(v!=='x'){setMailPref(v);openMailNow(href,v)}};
