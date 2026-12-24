@@ -104,7 +104,7 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 .note{font-size:13px;color:var(--mut);margin:0 0 14px}
 </style>
 <header><div class="top"><h1>Snack &amp; Moi</h1><span class="tag">Gestion commerciale — maquette du bloc 1 (articles, contacts, documents, statistiques, inventaire)</span></div>
-<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv">Inventaire</button><button role="tab" data-v="compta" class="dironly">Comptabilité</button></nav></header>
+<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles" class="dironly">Articles</button><button role="tab" data-v="inv" class="dironly">Inventaire</button><button role="tab" data-v="compta" class="dironly">Comptabilité</button></nav></header>
 <main>
 <p class="note">Données réelles du référentiel au 19/12/2026 (tarifs LMB, stocks, prix de revient). Les lots du stock sont des exemples. Rien n'est enregistré dans LMB.</p>
 
@@ -206,7 +206,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 .doc select{padding:4px 6px;font-size:14px}
 </style>
 <section id="v-cmd" hidden>
-<div class="grid"><div><div class="bar"><button class="btn pri" id="onewp" type="button">+ Nouvelle proposition de commande</button><button class="btn pri" id="onew" type="button">+ Nouvelle commande</button><button class="btn" id="omail" type="button">Depuis un e-mail</button><input id="oq" type="search" placeholder="N° de document ou client…" aria-label="Chercher un document"></div><div class="bar" id="ofil"></div><div class="list" id="olist"></div></div><div id="opane"></div></div>
+<div class="grid"><div><div class="bar"><button class="btn pri" id="onew" type="button">+ Nouvelle commande</button><button class="btn" id="omail" type="button">Depuis un e-mail</button><span style="flex-basis:100%;height:0"></span><button class="btn pri" id="onewp" type="button">+ Nouvelle proposition de commande</button><input id="oq" type="search" placeholder="N° de document ou client…" aria-label="Chercher un document"></div><div class="bar" id="ofil"></div><div class="list" id="olist"></div></div><div id="opane"></div></div>
 </section>
 <section id="v-stock" hidden>
 <div class="bar"><input id="qs" type="search" placeholder="Filtrer…" aria-label="Filtrer le stock"></div>
@@ -931,8 +931,8 @@ function renderDraft0(p){
  ${(()=>{const L=livsOf(c);if(!L.length)return '';if(L.length===1&&d.liv==null)d.liv=0;return `<label class="note" for="oliv" style="display:block;margin-top:14px">Livrer à *</label><select id="oliv" style="width:100%" class="req ${d.liv==null?'bad':''}"><option value="">— choisir le point de livraison —</option><option value="-1" ${d.liv===-1?'selected':''}>Adresse de facturation</option>${L.map((l,i)=>`<option value="${i}" ${d.liv===i?'selected':''}>${esc(livTxt(l)||'Livraison '+(i+1))}</option>`).join('')}</select>`})()}
  <label class="note" for="onote" style="display:block;margin-top:14px">Remarque (préparation / livraison)</label><textarea id="onote" rows="2" style="width:100%">${esc(d.note||'')}</textarea>
  <div class="two">${isMkt(c)?'':`<button class="go sec" id="oprop" type="button" ${t.ht&&(!livsOf(c).length||d.liv!=null)?'':'disabled'}>${d.editPr?'Mettre à jour la proposition':'Proposition au client'}</button>`}${d.prop||d.editPr?'':`<button class="go" id="oval" type="button" ${(isMkt(c)?Object.values(d.q).some(q=>q>0)&&d.benef:t.ht)&&(!livsOf(c).length||d.liv!=null)?'':'disabled'}>${isMkt(c)?'Valider la gratuité':'Valider la commande'}</button>`}</div>
- ${!t.ht?'<p class="low" style="margin-top:8px">Ajoutez au moins un article (boutons +) pour pouvoir envoyer la proposition ou valider.</p>':(livsOf(c).length&&d.liv==null)?'<p class="low" style="margin-top:8px">Choisissez d\'abord le point de livraison (« Livrer à ») juste au-dessus.</p>':''}
- <p class="note" style="margin-top:6px">« Proposition au client » : le client reçoit le détail par e-mail et la valide ; elle devient alors une commande. « Valider la commande » : le client a déjà dit oui (téléphone, magasin).</p></div>`;
+ ${!(isMkt(c)?Object.values(d.q).some(q=>q>0):t.ht)?'<p class="low" style="margin-top:8px">Ajoutez au moins un article (boutons +) pour pouvoir envoyer la proposition ou valider.</p>':(livsOf(c).length&&d.liv==null)?'<p class="low" style="margin-top:8px">Choisissez d\'abord le point de livraison (« Livrer à ») juste au-dessus.</p>':''}
+ ${isMkt(c)||d.prop||d.editPr?'':'<p class="note" style="margin-top:6px">« Proposition au client » : le client reçoit le détail par e-mail et la valide ; elle devient alors une commande. « Valider la commande » : le client a déjà dit oui (téléphone, magasin).</p>'}</div>`;
  if(isMkt(c))d.noport=true;
  if($('obenef')){const inp=$('obenef'),lst=$('obenefl'),nz=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const okBtn=()=>{if($('oval'))$('oval').disabled=!(Object.values(d.q).some(q=>q>0)&&d.benef&&(!livsOf(c).length||d.liv!=null))};
