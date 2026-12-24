@@ -954,7 +954,7 @@ function propText(pr,c){const L=pr.l.map(x=>`- ${x.lib} : ${x.q} × ${eur(x.pu)}
  return{to:cv(c,'ach_m')||cv(c,'mail')||c.mail||'',subject:`Proposition de commande Snack & Moi ${pr.no}`,body:`Bonjour,\n\nJe viens de passer au magasin et voici ma proposition de réassort :\n\n${L}\n\nTotal HT : ${eur(t.ht)}${pr.port?` (dont frais de port et d'emballage ${eur(pr.port)} HT)`:''}\n\nPour la valider, répondez simplement « OK » à ce message, avec votre numéro de commande si vous en utilisez un.\n\nBien à vous,\nLe commercial Snack & Moi`}}
 const mailsOf=c=>[['Acheteur',cv(c,'ach_m')],['Comptabilité',cv(c,'cpt_m')],['Direction',cv(c,'dir_m')],['E-mail de la fiche',cv(c,'mail')||c.mail]].filter(x=>x[1]&&/@/.test(x[1])).filter((x,i,a)=>a.findIndex(y=>y[1].toLowerCase()===x[1].toLowerCase())===i);
 async function propShare(pr,c){const m=propText(pr,c);const to=(pr.to||[]).join(',');
- if(!to){try{if(navigator.share){await navigator.share({title:m.subject,text:m.body});return true}}catch(e){if(e&&e.name==='AbortError')return false}}
+ /* pas de partage système : l'appli Mail de l'iPhone y perd l'objet ; le lien mailto garde objet et texte, même sans destinataire */
  openMail(`mailto:${to}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`);return true}
 function renderProp(p,pr){const f=p&&p.querySelector('.fiche'),same=p&&p.dataset.pr===String(pr.no),fy=f&&same?f.scrollTop:0;renderProp0(p,pr);if(p)p.dataset.pr=pr.no;const f2=p&&p.querySelector('.fiche');if(f2&&fy)f2.scrollTop=fy}
 function renderProp0(p,pr){const c=C.find(x=>x.ref===pr.cref)||{},t=totals(pr),open=!/valid|refus/.test(pr.st);
