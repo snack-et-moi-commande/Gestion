@@ -1111,7 +1111,7 @@ function mailPref(){try{return localStorage.getItem('sm_mail')||''}catch(e){retu
 function setMailPref(v){try{localStorage.setItem('sm_mail',v)}catch(e){}}
 function gmailUrl(href){const to=decodeURIComponent(href.slice(7).split('?')[0]),q=new URLSearchParams(href.split('?')[1]||'');
  const p=new URLSearchParams({view:'cm',fs:'1',to,su:q.get('subject')||'',body:q.get('body')||''});const me=window.__MEMAIL||'';if(me)p.set('authuser',me);return 'https://mail.google.com/mail/?'+p.toString()}
-function openMailNow(href,how){if(how==='gmail'){window.open(gmailUrl(href),'_blank','noopener')}else location.href=href}
+function openMailNow(href,how){if(how==='gmail'){window.open(gmailUrl(href),'_blank','noopener')}else location.href=String(href).replace(/(%0D)?%0A/gi,'%0D%0A')} /* retours à la ligne CRLF : sinon l'appli Gmail de l'iPhone colle tout le texte */
 function openMail(href,how){if(how){setMailPref(how);return openMailNow(href,how)}
  const d=document.createElement('dialog');d.className='mailch';const p=mailPref()||'gmail';
  const off=!navigator.onLine;const b=(k,l)=>k==='gmail'&&off?`<button type="button" class="go sec" disabled style="margin-top:8px;width:100%;opacity:.5">Gmail (réseau nécessaire)</button>`:`<button type="button" class="go${p===k&&!(off&&k!=='os')?'':' sec'}" data-mc="${k}" style="margin-top:8px;width:100%">${l}</button>`;
@@ -1120,7 +1120,7 @@ function openMail(href,how){if(how){setMailPref(how);return openMailNow(href,how
  document.body.appendChild(d);d.addEventListener('close',()=>d.remove());
  d.onclick=e=>{const k=e.target.closest('[data-mc]');if(!k){if(e.target===d)d.close();return}const v=k.dataset.mc;d.close();if(v!=='x'){setMailPref(v);openMailNow(href,v)}};
  d.showModal()}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a)return;if(a.dataset.mail==='os'){setMailPref('os');return}e.preventDefault();if(a.dataset.mail==='gmail'){setMailPref('gmail');openMailNow(a.getAttribute('href'),'gmail')}else openMail(a.getAttribute('href'))},true);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a)return;if(a.dataset.mail==='os'){e.preventDefault();setMailPref('os');openMailNow(a.getAttribute('href'),'os');return}e.preventDefault();if(a.dataset.mail==='gmail'){setMailPref('gmail');openMailNow(a.getAttribute('href'),'gmail')}else openMail(a.getAttribute('href'))},true);
 window.openMail=openMail;
 // ---------- Préparation par scan (QR étiquettes : …/Q/<RÉF>.<LOT> ; code-barres EAN = 1 unité)
 let PREP=null;
