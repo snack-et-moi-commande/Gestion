@@ -314,6 +314,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div id="pout"></div>
 </section>
 <section id="v-compta" hidden>
+<div class="card" style="padding:12px;margin:0 0 14px"><h2 style="margin:0 0 6px">Export comptable (Cegid)</h2><p class="note" style="margin:0 0 8px">Journal des ventes du mois au format TRA, comme l'export LMB envoyé à la comptable : factures et avoirs, 411 + compte auxiliaire, 707000 / 708500 (port), TVA 4457105 (5,5 %) / 4457102 (20 %).</p><div class="bar" style="margin:0"><label class="note" for="tramois">Mois</label><input type="month" id="tramois" aria-label="Mois à exporter"><button class="btn pri" id="trago" type="button">Télécharger VENTES.tra</button><span class="note" id="trast"></span></div></div>
 <h2 style="margin:4px 0 6px">Rapprochement bancaire</h2>
 <p class="note" style="margin:0 0 10px">Collez ici un virement reçu (le texte de l'opération), ou une capture d'écran de l'appli bancaire (Ctrl+V ou bouton). L'outil cherche à quel client et quelle(s) facture(s) il correspond. Vous confirmez, il apprend le libellé du client pour la prochaine fois.</p>
 <div id="cbox" tabindex="0" style="border:2px dashed var(--line);border-radius:10px;padding:10px">
@@ -1130,8 +1131,27 @@ function matchOp(op){const STOP=new Set(['SARL','SAS','SASU','EURL','SA','SNC','
   const ht=F.filter(f=>Math.abs(f.m/1.055-op.m)<0.011);if(op.m&&ht.length&&!ex.length){sc+=15;if(!pick.length)pick=[ht[0]];why.push('montant = HT d\'une facture (TVA non payée ?)')}
   if(sc>0)R.push({c,sc,why,pick,F})});
  return R.sort((a,b)=>b.sc-a.sc).slice(0,6)}
+/* Export TRA Cegid du journal des ventes (même format que l'export LMB) */
+const TRA_H0="***S1CLIJRLETE                   009                 LMB                                                                                        001-",TRA_H1="***JALVT Journal de vente                   VTE                          -                                                                                                                                                                                                                                                                                                                                                                                                                                   -";
+const TRA_TVA={0.055:'4457105',0.2:'4457102',0.1:'4457103',0.021:'4457101'};
+const eur2=v=>v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+function traLines(mois){const pad=(v,n)=>String(v??'').slice(0,n).padEnd(n),amt=m=>String(+(+m).toFixed(2));
+ const dj=d=>{const[j,m,a]=String(d).split('/');return j.padStart(2,'0')+m.padStart(2,'0')+a};
+ const row=(d,nat,cpt,aux,ref,lib,s,m)=>('VT '+dj(d)+nat+pad(cpt,17)+pad(aux?'X'+aux:'',18)+pad(ref,35)+pad(lib,35)+' '.repeat(11)+s+amt(m).padStart(12)+'N').padEnd(214);
+ const inM=d=>{const[,m,a]=String(d||'').split('/');return a+'-'+m===mois};
+ const out=[],chk={d:0,c:0,n:0};
+ const doc=(d,nat,no,c,cnom,lines,port,sg)=>{const base={};lines.forEach(x=>{const r=x.tva??0.055;base[r]=(base[r]||0)+x.q*x.pu});if(port)base[TVA_PORT]=(base[TVA_PORT]||0)+port;
+  const tv=Object.entries(base).map(([r,b])=>[+r,Math.round(b*r*100)/100]).filter(x=>x[1]);const ht=lines.reduce((s,x)=>s+x.q*x.pu,0);const ttc=ht+(port||0)+tv.reduce((s,x)=>s+x[1],0);if(!ttc)return;
+  const aux=c?auxOf(c)||'411':'411',lib=((c?c.ref:'')+' '+(c?cv(c,'nom'):cnom||'')).trim(),D=sg>0?'D':'C',K=sg>0?'C':'D';
+  const P=[['411000',aux,D,ttc]];tv.sort((a,b)=>b[0]-a[0]).forEach(([r,t])=>P.push([TRA_TVA[r]||'445710',null,K,t]));if(ht)P.push(['707000',null,K,ht]);if(port)P.push(['708500',null,K,port]);
+  P.forEach(([cpt,ax,s,m])=>{m=Math.round(m*100)/100;if(Math.abs(m)<0.005)return;out.push(row(d,nat,cpt,ax,no,lib,s,m));chk[s==='D'?'d':'c']+=m});chk.n++};
+ O.filter(o=>o.fa&&!o.ex&&inM(o.fdate)).sort((a,b)=>a.fa.localeCompare(b.fa)).forEach(o=>{const c=C.find(x=>x.ref===o.cref);doc(o.fdate,'FC',o.fa,c,o.cnom,o.l,o.port||0,1)});
+ O.filter(o=>!o.ex).forEach(o=>(o.avs||[]).filter(av=>inM(av.date)).forEach(av=>{const c=C.find(x=>x.ref===o.cref);doc(av.date,'AC',av.no,c,o.cnom,av.l,av.port||0,-1)}));
+ return {txt:[TRA_H0,TRA_H1,...out].join('\r\n')+'\r\n',chk}}
+function traDownload(mois){const {txt,chk}=traLines(mois);const b=new Uint8Array(txt.length);for(let i=0;i<txt.length;i++){const k=txt.charCodeAt(i);b[i]=k<256?k:63}
+ const u=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download='VENTES '+mois+'.tra';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return chk}
 let CRES=null;
-function renderCompta(){const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
+function renderCompta(){{const mi=$('tramois');if(mi&&!mi.value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);mi.value=d.toISOString().slice(0,7)}const g=$('trago');if(g&&!g.dataset.on){g.dataset.on=1;g.onclick=()=>{const m=$('tramois').value;if(!m)return;const k=traDownload(m);$('trast').textContent=k.n?`${k.n} pièce(s) · débit ${eur2(k.d)} = crédit ${eur2(k.c)}`:'Aucune facture ni avoir sur ce mois.'}}}const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
  L.sort((a,b)=>dIso(b.r.le||'').localeCompare(dIso(a.r.le||'')));
  h.innerHTML=L.length?`<table style="width:100%;font-size:14px">${L.slice(0,30).map(({c,r})=>`<tr><td>${esc(r.le||'')}</td><td>${esc(cv(c,'nom')||c.nom||'')}</td><td>${esc(r.no)}${r.partiel?' (partiel)':''}</td><td class="num">${eur(+r.m)}</td><td class="note">${esc((r.libelle||'').slice(0,40))}</td></tr>`).join('')}</table>`:'<p class="note">Aucun règlement saisi pour l\'instant.</p>';
  $('cgo').onclick=()=>compAnalyse();$('cclr').onclick=()=>{$('ctx').value='';$('cres').innerHTML='';$('cocr').textContent='';CRES=null};
