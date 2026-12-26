@@ -265,8 +265,8 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 </div>
 <div id="s-com">
 <h2 style="font-size:22px">Calcul des commissions</h2>
-<p class="note">Hors revente d'huile ; dépôts-vente : HT facturé moins la prestation du magasin (30 %). Base : factures <b>réglées</b> pendant la période ci-dessus, CA HT, des clients rattachés à chaque commercial (le commercial est figé sur la facture au moment où elle est émise). Le taux vient de la fiche du commercial (onglet Contacts → Commerciaux).</p>
-<div class="bar"><select id="kcom" aria-label="Commercial"><option value="">Tous les commerciaux</option></select><button class="btn pri" id="kgo" type="button">Calculer</button><button class="btn" id="kcopy" type="button">Copier pour Excel</button><span class="ok" id="kmsg"></span></div>
+<p class="note">Base : factures <b>émises</b> entre les deux dates et <b>déjà réglées</b> au moment du calcul, CA HT, des clients rattachés à chaque commercial (le commercial est figé sur la facture au moment où elle est émise). Hors revente d'huile ; dépôts-vente : HT facturé moins la prestation du magasin (30 %). Les factures de la période pas encore réglées sont listées à part : elles entreront dans un prochain calcul. Cliquez sur un n° de facture pour l'ouvrir, l'imprimer ou l'envoyer au commercial. Le taux vient de la fiche du commercial (Contacts → Commerciaux).</p>
+<div class="bar"><label class="note" for="kdu">Factures du</label><input id="kdu" type="date" aria-label="Factures émises du"><label class="note" for="kau">au</label><input id="kau" type="date" aria-label="au"><select id="kcom" aria-label="Commercial"><option value="">Tous les commerciaux</option></select><button class="btn pri" id="kgo" type="button">Calculer</button><button class="btn" id="kcopy" type="button">Copier pour Excel</button><span class="ok" id="kmsg"></span></div>
 <div id="kres"></div>
 </div>
 </section>
@@ -1633,19 +1633,24 @@ let KLAST=[];
 function runCom(){
  $('kcom').innerHTML='<option value="">Tous les commerciaux</option>'+COMS.map(m=>`<option value="${m.ref}" ${m.ref===KSEL?'selected':''}>${esc(m.nom)}</option>`).join('');
  const toIso=d=>{const [j,m,y]=d.split('/');return `${y}-${m}-${j}`};
- const F=O.filter(o=>o.st>=3&&o.paid&&o.com&&toIso(o.paid)>=RQ.du&&toIso(o.paid)<=RQ.au&&(!KSEL||o.com===KSEL));
- const unpaid=O.filter(o=>o.st>=3&&!o.paid&&o.com&&(!KSEL||o.com===KSEL));
- KLAST=[['Commercial','Statut','Client','Facture','Réglée le','CA HT','Taux','Commission']];
+ if(!$('kdu').value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const f=new Date(d.getFullYear(),d.getMonth()+1,0);const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');$('kdu').value=iso(d);$('kau').value=iso(f)}
+ const KDU=$('kdu').value,KAU=$('kau').value||'9999-12-31';
+ const inP=o=>o.fa&&o.fdate&&toIso(o.fdate)>=KDU&&toIso(o.fdate)<=KAU;
+ const F=O.filter(o=>o.st>=3&&inP(o)&&o.paid&&o.com&&(!KSEL||o.com===KSEL)).sort((a,b)=>a.fa.localeCompare(b.fa));
+ const unpaid=O.filter(o=>o.st>=3&&inP(o)&&!o.paid&&o.com&&(!KSEL||o.com===KSEL));
+ const fd=x=>x.split('-').reverse().join('/');
+ KLAST=[[`Commissions — factures du ${fd(KDU)} au ${fd(KAU)}, réglées au ${new Date().toLocaleDateString('fr-FR')}`],['Commercial','Statut','Client','Facture','Date facture','Réglée le','Base HT','Taux','Commission']];
  let h='';
  COMS.filter(m=>!KSEL||m.ref===KSEL).forEach(m=>{
   const L=F.filter(o=>o.com===m.ref);const tx=parseFloat(m.taux)||0;
   const ca=L.reduce((s,o)=>s+comBase(o),0), cm=ca*tx/100;
   const how=m.statut==='Agent commercial'?`Appel à facture : demander à ${esc(m.nom)} une facture de ${eur(cm)} HT `:m.statut==='À préciser'?'':`Salarié (${esc(m.statut)}) : commission à transmettre pour la paie.`;
   h+=`<div class="kcard"><h3>${esc(m.nom)} · ${esc(m.statut)} · ${tx?tx+' %':'taux à fixer'}</h3>${F.some(o=>o.ex&&o.com===m.ref)?'<p class="note">Factures fictives pour la démonstration.</p>':''}
-  ${L.length?`<table class="res"><tr><th>Client</th><th>Facture</th><th>Réglée le</th><th class="num">CA HT</th><th class="num">Commission</th></tr>${L.map(o=>{const v=comBase(o);KLAST.push([m.nom,m.statut,o.cnom,o.fa,o.paid,v.toFixed(2).replace('.',','),tx+' %',(v*tx/100).toFixed(2).replace('.',',')]);return `<tr><td>${esc(o.cnom)}</td><td>${esc(o.fa)}</td><td>${esc(o.paid)}</td><td class="num">${eur(v)}</td><td class="num">${eur(v*tx/100)}</td></tr>`}).join('')}<tr class="tot"><td colspan="3">Total</td><td class="num">${eur(ca)}</td><td class="num">${eur(cm)}</td></tr></table>`:'<p class="note">Aucune facture réglée sur la période.</p>'}
+  ${L.length?`<table class="res"><tr><th>Client</th><th>Facture</th><th>Date</th><th>Réglée le</th><th class="num">Base HT</th><th class="num">Commission</th></tr>${L.map(o=>{const v=comBase(o);KLAST.push([m.nom,m.statut,o.cnom,o.fa,o.fdate,o.paid,v.toFixed(2).replace('.',','),tx+' %',(v*tx/100).toFixed(2).replace('.',',')]);return `<tr><td>${esc(o.cnom)}</td><td><button type="button" class="btn ib" data-kfa="${o.id}" title="Ouvrir la facture (imprimer, PDF, e-mail)">${esc(o.fa)}</button></td><td>${esc(o.fdate)}</td><td>${esc(o.paid)}</td><td class="num">${eur(v)}</td><td class="num">${eur(v*tx/100)}</td></tr>`}).join('')}<tr style="font-weight:700;border-top:2px solid var(--line)"><td colspan="4">Total</td><td class="num">${eur(ca)}</td><td class="num">${eur(cm)}</td></tr></table>`:'<p class="note">Aucune facture réglée parmi celles émises sur la période.</p>'}
   ${cm>0?`<p class="ok">${how}</p>`:''}
   ${unpaid.filter(o=>o.com===m.ref).length?`<p class="note">En attente de règlement (pas encore commissionnable) : ${unpaid.filter(o=>o.com===m.ref).map(o=>esc(o.fa+' '+o.cnom+' '+eur(comBase(o)))).join(' · ')}</p>`:''}</div>`});
  $('kres').innerHTML=h;
+ $('kres').querySelectorAll('[data-kfa]').forEach(b=>b.onclick=()=>{const o=O.find(x=>x.id===+b.dataset.kfa);if(o)openPrev(o,3)});
 }
 let KSEL='';
 $('kgo').onclick=()=>{KSEL=$('kcom').value;runCom()};
