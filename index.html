@@ -1387,13 +1387,13 @@ function showSsub(){document.querySelectorAll('[data-ssub]').forEach(b=>b.setAtt
 document.querySelector('.ssub').onclick=e=>{const b=e.target.closest('[data-ssub]');if(b){SSUB=b.dataset.ssub;showSsub()}};
 const MOIS=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
 const TCATS=['Crackers sachet','Crackers vrac 1 kg','Mini crackers','TXIPS','Crumbles et Kurruskarri','PLV / présentoirs','Port et divers'];
-const CURY=2026,NOWM=11,TODD=21; // au 21/12/2026
+let CURY=2026,NOWM=11,TODD=21; // recalculés à partir de la dernière date de vente chargée
 let HD=null,HO={};const TD={};const CBY={};
 const comN=cr=>{const c=CBY[cr];const r=c?cv(c,'com'):'';return (COMS.find(m=>m.ref===r)||{}).nom||'Sans commercial'};
 const sectN=cr=>{const c=CBY[cr];if(!c)return'Hors fichier';if(c.cat==='B2C')return'Particuliers (site)';return cv(c,'sect')||'Sans secteur'};
 const SECTL=()=>['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Déplacement spécifique','Sans secteur','Particuliers (site)','Hors fichier'];
-function buildHist(J){HD=J;C.forEach(c=>CBY[c.ref]=c);
- for(let y=2023;y<=CURY;y++)TD[y]=[...Array(12)].map(()=>[]);
+function buildHist(J){HD=J;{const mx=(J.d||[]).reduce((a,b)=>b>a?b:a,'');if(/^\d{4}-\d{2}-\d{2}/.test(mx)){CURY=+mx.slice(0,4);NOWM=+mx.slice(5,7)-1;TODD=+mx.slice(8,10)}}C.forEach(c=>CBY[c.ref]=c);
+ for(let y=2023;y<=Math.max(CURY,2026,new Date().getFullYear());y++)TD[y]=[...Array(12)].map(()=>[]);
  const agg={};J.r.forEach(([di,ai,ci,q,ca])=>{const d=J.d[di],y=+d.slice(0,4),m=+d.slice(5,7)-1,dd=+d.slice(8,10);const k=y+'|'+m+'|'+J.a[ai][2]+'|'+J.c[ci][0]+'|'+dd;(agg[k]??={y,m,cat:J.a[ai][2],c:J.c[ci][0],d:dd,ca:0}).ca+=ca});
  Object.values(agg).forEach(r=>TD[r.y][r.m].push(r));
  HO={};J.r.forEach(([di,ai,ci,q,ca])=>{const a=J.a[ai];if(q<=0||/Port|divers/.test(a[2]))return;const cr=J.c[ci][0],d=J.d[di],dt=d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);const L=(HO[cr]??={});const o=(L[dt]??={no:'LMB',date:dt,l:[]});o.l.push({ref:a[3],lib:a[1],q})});
