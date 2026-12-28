@@ -896,9 +896,9 @@ function parseMail(txt){
  txt=tableLines(txt);
  const T=nrm(txt);const mails=(txt.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)||[]).map(x=>x.toLowerCase());
  // client
- const cands=C.filter(c=>c.cat==='B2B'&&isOpen(c)).map(c=>{let sc=0;{const fn=nrm(cv(c,'nom')).replace(/\b(s\.?l\.?u?|s\.?a\.?s?u?|sarl|eurl|sas|ste)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();if(fn.length>=6&&T.replace(/[^a-z0-9]+/g,' ').includes(fn))sc+=8}[c.mail,cv(c,'mail'),cv(c,'ach_m'),cv(c,'cpt_m'),cv(c,'dir_m'),...(cv(c,'emails')||[])].filter(Boolean).map(x=>String(x).toLowerCase()).forEach(x=>{if(mails.includes(x))sc+=10});(cv(c,'emk')||[]).forEach(w=>{if(w&&T.includes(w))sc+=5});new Set(nrm(cv(c,'nom')+' '+(c.contact||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!['epicerie','fine','cave','biocoop','leclerc','intermarche','carrefour','express','restaurant','hotel','boulangerie','market','sarl'].includes(w))).forEach(w=>{if(new RegExp('\\b'+w+'\\b').test(T))sc++});return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4);
+ const cands=C.filter(c=>c.cat==='B2B'&&isOpen(c)).map(c=>{let sc=0;{const fn=nrm(cv(c,'nom')).replace(/\b(s\.?l\.?u?|s\.?a\.?s?u?|sarl|eurl|sas|ste)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();if(fn.length>=6&&T.replace(/[^a-z0-9]+/g,' ').includes(fn))sc+=8}[c.mail,cv(c,'mail'),cv(c,'ach_m'),cv(c,'cpt_m'),cv(c,'dir_m'),...(cv(c,'emails')||[])].filter(Boolean).map(x=>String(x).toLowerCase()).forEach(x=>{if(mails.includes(x))sc+=10});(cv(c,'emk')||[]).forEach(w=>{if(w&&T.includes(w))sc+=5});new Set(nrm(cv(c,'nom')+' '+(c.contact||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!['epicerie','fine','cave','biocoop','leclerc','intermarche','carrefour','express','restaurant','hotel','boulangerie','market','sarl','nature','natural','naturel','curry','tomate','tomato','euskadi','marrakech','thym','brebis','fromage','jambon','crackers','cracker','chips','txips','oignon','chocolat','espelette','piment','saveurs','gourmand'].includes(w))).forEach(w=>{if(new RegExp('\\b'+w+'\\b').test(T))sc++});return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4);
  // lignes
- const segs=txt.split(/\n|(?=\b[xX]\s?\d)|(?=\+\s*\d)|\s+et\s+(?=\d)|,\s*(?=\d)|;\s*/).map(x=>x.replace(/^[\s+\-•*·>]+/,'').trim()).filter(Boolean);
+ const segs=txt.split(/\n|(?=\b[xX]\s?\d)|(?=\+\s*\d)|\s+et\s+(?=\d)|,\s*(?=\d)|;\s*/).map(x=>x.replace(/^[\s+\-•*·>]+/,'').replace(/^(?:y|e|et|and|eta|plus|ainsi que)\s+(?=\d)/i,'').trim()).filter(Boolean);
  const cm=txt.match(/(?:bon de )?commande\s*(?:n\s*[°o]\.?|num[ée]ro|no\.?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i)||txt.match(/n\s*[º°o]\.?\s*(?:de\s+)?pedido\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i);
  const L=[];let fam=null;const notes=[];
  let famH=false;segs.forEach(sg=>{const n=nrm(sg);
@@ -919,7 +919,11 @@ function parseMail(txt){
  const sh=l=>{const a=A.find(x=>x.ref===l.ref);return a?a.lib.replace(/ en poche| bio| Bio/g,'').replace(/ \d+ grs/,''):'cet article'};
  L.forEach(l=>{if(l.nw)notes.push('1re commande de '+sh(l));if(l.ech)notes.push('Échantillon demandé ('+sh(l)+')')});if(!L.some(l=>l.ech)&&/echantillon/.test(T))notes.push('Échantillon demandé');
  const hab=/comme d.?habitude|comme d.?hab\b|comme la derniere fois|comme toujours|habituel/.test(T);
- const cref0=cands[0]&&(!cands[1]||cands[0].sc>cands[1].sc)?cands[0].c.ref:'';
+ let habC=false;if((!cands.length||cands[0].sc<3)&&HD&&L.some(l=>l.ref)){const es=/\b(pedido|gustaria|kilos|caja|cajas|bolsa|bolsas|gracias|kaixo|hola|quisiera|unidades|saludos)\b/.test(T),refs=new Set(L.map(l=>l.ref).filter(Boolean)),lim=new Date(Date.now()-200*864e5).toISOString().slice(0,10),S={};
+  HD.r.forEach(([di,ai,ci,q,ca])=>{if(ca<=0||HD.d[di]<lim)return;const r=HD.a[ai][3];if(!refs.has(r))return;const cr=HD.c[ci][0];(S[cr]??={r:new Set(),last:''}).r.add(r);if(HD.d[di]>S[cr].last)S[cr].last=HD.d[di]});
+  const H=Object.entries(S).map(([cr,v])=>{const c=C.find(x=>x.ref===cr);if(!c||!isOpen(c))return null;const pe=/espagne|spain|espana/.test(nrm(cv(c,'pays')||''));return{c,sc:v.r.size*10+(es?(pe?15:-10):0)+(v.last>=new Date(Date.now()-60*864e5).toISOString().slice(0,10)?3:0),hab:true}}).filter(x=>x&&x.sc>=10).sort((a,b)=>b.sc-a.sc).slice(0,4);
+  if(H.length){cands.length=0;cands.push(...H);habC=true;notes.push('Client non nommé dans le message : clients proposés d\'après leurs achats habituels de ces articles'+(es?' (message en espagnol)':'')+', à confirmer')}}
+ const cref0=!habC&&cands[0]&&(!cands[1]||cands[0].sc>cands[1].sc)?cands[0].c.ref:'';
  const r0={cands,cref:cref0,L,note:notes.join(' · '),hab,T,cmdcli:cm?cm[1]:((txt.match(/n[o°]\.?\s*(?:de\s+)?commande[^\n]*\n\s*([A-Z0-9][A-Z0-9\-\/]{2,})/i)||[])[1]||'')};if(hab&&cref0)habApply(r0);return r0;
  return{cands,cref:cands[0]&&cands[0].sc>=2&&(!cands[1]||cands[0].sc>cands[1].sc)?cands[0].c.ref:'',L,note:notes.join(' · ')}}
 
