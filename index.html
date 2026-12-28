@@ -1567,18 +1567,19 @@ tipOn($('s-act'));
 
 // ===== Requête en langage courant =====
 const GMSRX=/leclerc|carrefour|intermarch|super u|hyper u|u express|casino|spar|auchan|monoprix|franprix|netto|coccinelle|vival|shopup/i;
-function nlParse(t){const T=nrm(t);const f={cat:/categor|gamme|famille/.test(T),ref:/reference|article|produit/.test(T),an:/par an|annee|annuel/.test(T),mois:/par mois|mensuel/.test(T),best:/best|meilleur|top|passe a cote|manque|opportunit/.test(T)};
+function nlParse(t){const T=nrm(t);const f={cat:/categor|gamme|famille/.test(T),ref:/reference|article|produit/.test(T),an:/par an|annee|annuel/.test(T),mois:/par mois|mensuel/.test(T),best:/best|meilleur|top|passe a cote|manque|opportunit/.test(T),all:/tou[ts]\s+(les\s+)?clients?|tout\s+client|tous\s+confondus|ensemble\s+des\s+clients|global|toute\s+l.entreprise|notre\s+chiffre|nos\s+ventes/.test(T)};if(/decroch|baisse|chute|evolution|tendance|recul/.test(T))f.mois=true;
  const STOP=new Set(['rendez','vous','avoir','aimerais','evolution','chiffre','affaires','categorie','categories','articles','article','reference','references','depuis','debut','notre','collaboration','comparer','selection','produits','actuels','best','seller','sellers','savoir','passe','cote','quelque','chose','client','avec','pour','mois','annee','leclerc','carrefour','intermarche','super','express','biocoop','epicerie']);
  const words=T.split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOP.has(w));
  let best=null;HD.c.forEach(([cr,nm],ci)=>{const N=nrm(nm+' '+((CBY[cr]||{}).contact||''));let sc=0;words.forEach(w=>{if(new RegExp('\\b'+w).test(N))sc+=w.length});if(sc&&(!best||sc>best.sc))best={cr,nm,ci,sc}});
  if(!f.cat&&!f.ref&&!f.best){f.cat=true;f.an=true}
+ if(f.all)best=null;
  return{f,cl:best}}
 function nlRun(){const t=$('qtxt').value.trim();if(!t)return;if(!HD){$('qmsg').textContent='Historique en cours de chargement…';return}
- const {f,cl}=nlParse(t);if(!cl){$('qmsg').textContent='Je ne trouve pas de client dans la question. Écrivez son nom (ex. Sodang, Miramar, Euskal Vrak).';$('qres').innerHTML='';return}
- const c=CBY[cl.cr]||{},R=HD.r.filter(r=>r[2]===cl.ci),Y=[...new Set(R.map(r=>+HD.d[r[0]].slice(0,4)))].sort();
- const first=HD.d[R[0][0]],nbc=new Set(R.filter(r=>r[4]>0).map(r=>r[0])).size,tot=R.reduce((s,r)=>s+r[4],0);
+ let {f,cl}=nlParse(t);const ALL=!cl;if(ALL){cl={cr:'',nm:'Tous clients confondus',ci:-1};f.best=false}
+ const c=ALL?{}:CBY[cl.cr]||{},R=ALL?HD.r:HD.r.filter(r=>r[2]===cl.ci),Y=[...new Set(R.map(r=>+HD.d[r[0]].slice(0,4)))].sort();
+ const first=HD.d[R[0][0]],nbc=new Set(R.filter(r=>r[4]>0).map(r=>r[0]+'|'+r[2])).size,tot=R.reduce((s,r)=>s+r[4],0);
  const byY=y=>R.filter(r=>+HD.d[r[0]].slice(0,4)===y);const sum=a=>a.reduce((s,r)=>s+r[4],0);const dfr=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
- const cm=COMS.find(m=>m.nom===comN(cl.cr));let h=`<div class="bar noprint" style="justify-content:flex-end"><button class="btn" id="qprint" type="button">Enregistrer en PDF</button></div><h2 style="margin:6px 0 0">Récapitulatif d'activité</h2><p class="note">Snack & Moi · établi le ${new Date().toLocaleDateString('fr-FR')}</p><h3 style="margin-top:10px">${esc(cv(c,'nom')||cl.nm)}</h3><p class="note">Notre collaboration depuis le ${dfr(first)} · ${nbc} commandes · CA HT facturé total ${fe(tot)} · dernière commande le ${dfr(HD.d[R[R.length-1][0]])}${cm?` · votre commercial : ${esc(cm.nom)}${cm.tel?' ('+esc(cm.tel)+')':''}`:''}</p>`;
+ const cm=ALL?null:COMS.find(m=>m.nom===comN(cl.cr));let h=`<div class="bar noprint" style="justify-content:flex-end"><button class="btn" id="qprint" type="button">Enregistrer en PDF</button></div><h2 style="margin:6px 0 0">Récapitulatif d'activité</h2><p class="note">Snack & Moi · établi le ${new Date().toLocaleDateString('fr-FR')}</p><h3 style="margin-top:10px">${esc(cv(c,'nom')||cl.nm)}</h3><p class="note">${ALL?`Toutes nos ventes depuis le ${dfr(first)} · ${new Set(R.map(r=>r[2])).size} clients · ${nbc} commandes`:`Notre collaboration depuis le ${dfr(first)} · ${nbc} commandes`} · CA HT facturé total ${fe(tot)} · dernière commande le ${dfr(HD.d[R[R.length-1][0]])}${cm?` · votre commercial : ${esc(cm.nom)}${cm.tel?' ('+esc(cm.tel)+')':''}`:''}</p>`;
  // par an
  h+=`<div class="kp5">${Y.map((y,i)=>{const v=sum(byY(y)),p=i?sum(byY(Y[i-1])):0;return `<div class="kpi"><span>${y}${y===CURY?' (au '+TODD+'/12)':''}</span><strong>${fe(v)}</strong><span>${p?(v>=p?'▲ +':'▼ ')+((v-p)/p*100).toFixed(0)+' % vs '+(y-1):'1re année'}</span></div>`}).join('')}</div>`;
  // cumul depuis janvier, une courbe par an
@@ -1617,7 +1618,7 @@ function nlRun(){const t=$('qtxt').value.trim();if(!t)return;if(!HD){$('qmsg').t
    return `<h3 style="margin-top:12px">${lab} — nos meilleures ventes, dans l'ordre</h3><div class="scroll"><table class="res"><tr><th>Rang</th><th>Article</th><th>Chez vous</th></tr>${L.map(([ai],i)=>{const has=mine.has(+ai),e=ever[ai];if(!has)miss++;
     return `<tr class="${has?'':'todo'}"><td>${i+1}</td><td>${esc(HD.a[ai][1])}</td><td>${has?'<span class="pend g">✓ Déjà en rayon</span>':`<span class="pend">● ${e?'Plus commandé depuis le '+dfr(e):'Pas encore référencé'}${i<10&&k!=='TXIPS'?' — fait partie de nos 10 meilleures ventes':''}</span>`}</td></tr>`}).join('')}</table></div>`}).join('');
   h+=`<div class="chartbox"><h3>Votre sélection comparée à nos meilleures ventes</h3><p class="note">D'après nos meilleures ventes des 12 derniers mois, tous clients confondus, par catégorie. ${miss?`<b>${miss} article${miss>1?'s':''} à découvrir</b> (surlignés).`:'<b>Vous avez déjà toutes nos meilleures ventes.</b>'}</p>${sec}</div>`}
- $('qmsg').textContent=`Compris : client « ${cl.nm} »${f.cat?', par catégorie':''}${f.ref?', par référence':''}${f.an?', par an':''}${f.mois?', par mois':''}${f.best?', comparaison avec les best-sellers':''}, depuis le début.`;
+ $('qmsg').textContent=`Compris : ${ALL?'tous clients confondus (aucun nom de client trouvé)':'client « '+cl.nm+' »'}${f.cat?', par catégorie':''}${f.ref?', par référence':''}${f.an?', par an':''}${f.mois?', par mois':''}${f.best?', comparaison avec les best-sellers':''}, depuis le début.`;
  $('qres').innerHTML=h;$('qprint').onclick=()=>savePdf(cv(c,'nom')||cl.nm)}
 
 // ===== Enregistrer le récapitulatif en PDF =====
