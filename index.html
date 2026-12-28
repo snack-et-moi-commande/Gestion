@@ -1021,7 +1021,7 @@ function renderDraft0(p){
    lst.innerHTML=L.map(x=>`<button type="button" role="option" data-bn="${esc(x.n)}" style="display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #eee;background:none;font:inherit">${esc(x.n)}${x.v?` <small class="note">${esc(x.v)}</small>`:''}</button>`).join('')||'<div class="note" style="padding:10px 12px">Aucun client : le nom tapé sera gardé (prospect, salon…)</div>';lst.style.display='block'};
   inp.oninput=()=>{d.benef=inp.value.trim();okBtn();show()};inp.onfocus=show;inp.onblur=()=>setTimeout(()=>{lst.style.display='none'},200);
   lst.onmousedown=e=>e.preventDefault();lst.onclick=e=>{const b=e.target.closest('[data-bn]');if(!b)return;inp.value=d.benef=b.dataset.bn;lst.style.display='none';okBtn()}}
- if($('onoport'))$('onoport').onchange=e=>{d.noport=e.target.checked;renderDraft(p)};
+ if($('onoport'))$('onoport').onchange=e=>{d.noport=e.target.checked;renderDraft(p)};if($('odcmd'))$('odcmd').oninput=e=>{d.cmdcli=e.target.value.trim()};
  p.querySelectorAll('[data-ooff]').forEach(x=>x.onchange=()=>{d.off=d.off||{};d.off[x.dataset.ooff]=x.checked;renderDraft(p)});
  if($('oliv'))$('oliv').onchange=e=>{d.liv=e.target.value===''?null:+e.target.value;renderDraft(p)};
  $('ocl').onclick=()=>{ODRAFT=null;renderCmd()};$('onote').oninput=e=>{d.note=e.target.value};
