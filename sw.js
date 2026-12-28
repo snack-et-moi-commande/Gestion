@@ -11,7 +11,7 @@ const timeout=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new 
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.hostname.endsWith('supabase.co'))return; // la base : jamais en cache
   if(r.mode==='navigate'){ // la page : réseau d'abord, copie si pas de réseau
-    e.respondWith((async()=>{const c=await caches.open('sm-'+V);try{const n=await timeout(fetch(r),6000);if(n.ok)c.put('index.html',n.clone());return n}catch(err){return (await c.match('index.html'))||(await c.match('./'))||Response.error()}})());return}
+    e.respondWith((async()=>{const c=await caches.open('sm-'+V);try{const n=await timeout(fetch(r.url,{cache:'no-cache',credentials:'same-origin'}),6000);if(n.ok)c.put('index.html',n.clone());return n}catch(err){return (await c.match('index.html'))||(await c.match('./'))||Response.error()}})());return}
   // photos, bibliothèques, polices : copie d'abord, mise à jour en arrière-plan
   e.respondWith((async()=>{const c=await caches.open('sm-'+V);const hit=await c.match(r,{ignoreSearch:u.origin===location.origin});
     const net=fetch(r).then(n=>{if(n&&(n.ok||n.type==='opaque'))c.put(r,n.clone());return n}).catch(()=>null);
