@@ -643,7 +643,7 @@ function renderOthers(){
 }
 
 const isNew=c=>/^C-NOUV/.test(c.ref);
-const livsOf=c=>{const e=(CE[c.ref]??={});if(!e.livs){e.livs=e.livdiff&&e.ladr?[{nom:'',adr:e.ladr,cp:e.lcp||'',ville:e.lville||'',tel:e.ltel||'',mail:e.lmail||''}]:[]}return e.livs};
+const livsOf=c=>{const e=(CE[c.ref]??={});if(!e.livs&&Array.isArray(c.livs))e.livs=JSON.parse(JSON.stringify(c.livs));if(!e.livs){e.livs=cv(c,'livdiff')&&cv(c,'ladr')?[{nom:'',adr:cv(c,'ladr'),cp:cv(c,'lcp')||'',ville:cv(c,'lville')||'',tel:cv(c,'ltel')||'',mail:cv(c,'lmail')||''}]:[]}return e.livs};
 const livTxt=l=>[l.nom,l.adr,[l.cp,l.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 /* Facturation propre à un point de livraison (ex. Venta Peio : une facturation par magasin) */
 const billTo=(o,c)=>{const l=o&&o.liv;if(l&&l.facp&&(l.fnom||l.fadr))return{nom:l.fnom||cv(c,'nom')||o.cnom,adr:l.fadr||'',cp:l.fcp||'',ville:l.fville||'',tva:l.ftva||''};return{nom:o?o.cnom:cv(c,'nom'),adr:cv(c,'adr')||'',cp:cv(c,'cp')||'',ville:cv(c,'ville')||'',tva:''}};
@@ -930,9 +930,9 @@ async function fileToText(f,msg){if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||
   const doc=await pdfDoc(buf.slice(0));let all='';for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);const v=pg.getViewport({scale:2});const cv2=document.createElement('canvas');cv2.width=v.width;cv2.height=v.height;await pg.render({canvasContext:cv2.getContext('2d'),viewport:v}).promise;all+=await imgText(cv2,msg)+'\n'}return all}
  return imgText(f,msg)}
 /* Point de livraison reconnu dans l'e-mail : n° d'almacén (002), nom du magasin ou ville */
-function livMatch(c,txt){const L=livsOf(c);if(!L.length)return null;const T=nrm(txt);let best=null,bs=0;
+function livMatch(c,txt){const L=livsOf(c);if(!L.length)return null;const T=nrm(txt),Tw=' '+T.replace(/[^a-z0-9]+/g,' ')+' ';let best=null,bs=0;const W=l=>new Set(nrm([l.nom,l.ville,l.adr].join(' ')).split(/[^a-z0-9]+/).filter(w=>w.length>=5));const common=L.length>1?[...W(L[0])].filter(w=>L.every(x=>W(x).has(w))):[];
  L.forEach((l,i)=>{let sc=0;const code=(String(l.nom||'').match(/\(?0*(\d{1,3})\)?/)||[])[1];if(code&&new RegExp('\\(0*'+code+'\\)').test(txt))sc+=10;
-  nrm([l.nom,l.ville,l.adr].join(' ')).split(/[^a-z0-9]+/).filter(w=>w.length>=5).forEach(w=>{if(T.includes(w))sc+=3});if(sc>bs){bs=sc;best=i}});return bs>=3?best:-1}
+  const ph=nrm(l.nom).replace(/^\(?\d+\)?/,'').replace(/[^a-z0-9]+/g,' ').trim();if(ph.length>=4&&Tw.includes(' '+ph+' '))sc+=8;[...W(l)].filter(w=>!common.includes(w)).forEach(w=>{if(T.includes(w))sc+=3});if(sc>bs){bs=sc;best=i}});return bs>=3?best:-1}
 function renderEmImp(p){const E=EMIMP;
  if(E.res&&E.res.cref&&E.res.liv===undefined){const cc=C.find(x=>x.ref===E.res.cref);E.res.liv=cc?livMatch(cc,E.txt||''):null}
  const opts=A.filter(a=>a.btob!=null&&/Crackers sachet|TXIPS|vrac|Mini/i.test(a.gamme));
