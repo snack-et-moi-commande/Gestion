@@ -876,9 +876,16 @@ function renderCmd0(){setTimeout(navBadge,0);
 const nrm=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const FLAV=[['euskadi',/piment|pimiento|espelette|ezpeleta|euskadi/],['brebis',/brebis|oveja|queso/],['jambon',/jambon|jamon/],['nature',/nature|natural/],['curry',/curry/],['thym',/thym|tomillo/],['marrakech',/marrakech|marocain|marroqui|especias/],['tomate',/tomate/],['comte',/comte/],['oignon',/oignon|cebolla/],['chocolat',/chocolat/]];
 /* Bons de commande en tableau (PDF, capture) : « désignation  prix  qté  montant » → on garde la quantité */
-function tableLines(txt){return String(txt).split(/\r?\n/).map(l=>{const m=l.match(/^(.*?[A-Za-zÀ-ÿ].*?)\s+(\d+[.,]\d{2})\s*(?:€|eur|e)?\s+(\d{1,4})\s+(\d+[.,]\d{2})\s*(?:€|eur|e)?\s*$/i);if(!m)return l;
+function tableLines(txt){let prevT=false;return String(txt).split(/\r?\n/).map(l=>{
+ if(prevT&&/^\s*\*?\s*\d+\s*(unidad(es)?|uds?|unit[ée]s?|pcs?)\s*$/i.test(l))return '';
+ if(prevT&&/^\s*ref\s*prov\b/i.test(l))return '';
+ prevT=false;
+ const m2=l.match(/^(.*?[A-Za-zÀ-ÿ].*?)\s+(\d{1,4})\s+(\d+[.,]\d{2,3})\s+(?:\d+[.,]?\d*\s*%?\s+)?(\d+[.,]\d{2})\s*(?:€|eur|e)?\s*$/i);
+ if(m2){const q=+m2[2],pu=+m2[3].replace(',','.'),tot=+m2[4].replace(',','.');if(q&&Math.abs(pu*q-tot)<=Math.max(0.05,tot*0.03)){prevT=true;
+  const d=m2[1].replace(/^\s*\d{1,3}\s+(?=\S*\d)/,'').replace(/^\s*[\d-]{5,}\s+/,'').replace(/\s+\d+\s*(cajas?|cartons?|colis|cajones?)\s*$/i,'');return d+'  '+q+(/vrac/i.test(d)?' kg':' sachets')}}
+ const m=l.match(/^(.*?[A-Za-zÀ-ÿ].*?)\s+(\d+[.,]\d{2})\s*(?:€|eur|e)?\s+(\d{1,4})\s+(\d+[.,]\d{2})\s*(?:€|eur|e)?\s*$/i);if(!m)return l;
  const pu=+m[2].replace(',','.'),q=+m[3],tot=+m[4].replace(',','.');if(!q||(pu*q&&Math.abs(pu*q-tot)>Math.max(0.05,tot*0.03)))return l;
- const d=m[1].replace(/^\s*\d{6,}\s+/,'');return d+'  '+q+(/vrac/i.test(d)?' kg':' sachets')}).join('\n')}
+ prevT=true;const d=m[1].replace(/^\s*\d{6,}\s+/,'');return d+'  '+q+(/vrac/i.test(d)?' kg':' sachets')}).join('\n')}
 function parseMail(txt){
  txt=tableLines(txt);
  const T=nrm(txt);const mails=(txt.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)||[]).map(x=>x.toLowerCase());
@@ -886,7 +893,7 @@ function parseMail(txt){
  const cands=C.filter(c=>c.cat==='B2B'&&isOpen(c)).map(c=>{let sc=0;{const fn=nrm(cv(c,'nom')).replace(/\b(s\.?l\.?u?|s\.?a\.?s?u?|sarl|eurl|sas|ste)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();if(fn.length>=6&&T.replace(/[^a-z0-9]+/g,' ').includes(fn))sc+=8}[c.mail,cv(c,'mail'),cv(c,'ach_m'),cv(c,'cpt_m'),cv(c,'dir_m'),...(cv(c,'emails')||[])].filter(Boolean).map(x=>String(x).toLowerCase()).forEach(x=>{if(mails.includes(x))sc+=10});(cv(c,'emk')||[]).forEach(w=>{if(w&&T.includes(w))sc+=5});new Set(nrm(cv(c,'nom')+' '+(c.contact||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!['epicerie','fine','cave','biocoop','leclerc','intermarche','carrefour','express','restaurant','hotel','boulangerie','market','sarl'].includes(w))).forEach(w=>{if(new RegExp('\\b'+w+'\\b').test(T))sc++});return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4);
  // lignes
  const segs=txt.split(/\n|(?=\b[xX]\s?\d)|(?=\+\s*\d)|\s+et\s+(?=\d)|,\s*(?=\d)|;\s*/).map(x=>x.replace(/^[\s+\-•*·>]+/,'').trim()).filter(Boolean);
- const cm=txt.match(/(?:bon de )?commande\s*(?:n\s*[°o]\.?|num[ée]ro|no\.?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i);
+ const cm=txt.match(/(?:bon de )?commande\s*(?:n\s*[°o]\.?|num[ée]ro|no\.?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i)||txt.match(/n\s*[º°o]\.?\s*(?:de\s+)?pedido\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i);
  const L=[];let fam=null;const notes=[];
  let famH=false;segs.forEach(sg=>{const n=nrm(sg);
   if(!/\d/.test(n)&&n.length<40){if(/txips|chips/.test(n)){fam='tx';famH=true}else if(/cracker/.test(n)){fam='cr';famH=true}}
