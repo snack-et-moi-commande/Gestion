@@ -1138,7 +1138,12 @@ function relanceOpen(ref){const c=C.find(x=>x.ref===ref);if(!c)return;const M=ma
   catch(e){msg.textContent='PDF impossible ('+(e&&e.message||e)+').';MODPREV=null;renderPrev();b.disabled=false;b.textContent='📎 Factures en PDF';return}finally{MODPREV=null;renderPrev();b.disabled=false;b.textContent='📎 Factures en PDF'}
   if(!files.length){msg.textContent='Aucune facture à joindre'+(miss.length?' (détail non disponible pour '+miss.join(', ')+' : à prendre dans LMB)':'')+'.';return}
   const m=relanceText(c);let shared=false;
-  if(navigator.canShare&&navigator.canShare({files})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({files,title:m.subject,text:m.body});shared=true;trace()}catch(e){}}
+  if(navigator.canShare&&navigator.canShare({files})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+   b.textContent='📤 Envoyer avec les PDF ('+files.length+')';b.classList.remove('sec');
+   msg.textContent='PDF prêts. Touchez « Envoyer avec les PDF » : l\'adresse '+(to.join(', ')||'du client')+' est copiée, collez-la dans « À » de Gmail (appui long → Coller).';
+   b.onclick=async()=>{let cp=false;if(to.length){try{await navigator.clipboard.writeText(to.join(', '));cp=true}catch(e){}}
+    try{await navigator.share({files,title:m.subject,text:m.body});trace();msg.textContent=(cp?'Adresse copiée ('+to.join(', ')+') : collez-la dans « À ». ':'Ajoutez le destinataire : '+to.join(', ')+'. ')+'Les factures sont jointes.'}catch(e){msg.textContent='Partage annulé.'}};
+   return}
   if(!shared){files.forEach((fi,i)=>setTimeout(()=>{const u=URL.createObjectURL(fi),a=document.createElement('a');a.href=u;a.download=fi.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},i*400))}
   msg.textContent=(shared?'Partagé avec les factures jointes.':files.length+' PDF téléchargé'+(files.length>1?'s':'')+' ('+files.map(x=>x.name).join(', ')+') : ouvrez le message dans Gmail puis glissez-les dans l\'e-mail (ou trombone → Téléchargements).')+(miss.length?' Non disponible ici : '+miss.join(', ')+' (voir LMB).':'')};
   const trace=()=>{const e=(CE[c.ref]??={});e.relances=[...(cv(c,'relances')||[]),{le:new Date().toLocaleDateString('fr-FR'),par:window.__MENOM||'',to:[...to]}];document.body.dispatchEvent(new Event('change',{bubbles:true}))};
