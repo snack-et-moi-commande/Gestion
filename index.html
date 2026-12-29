@@ -1142,7 +1142,11 @@ function relanceOpen(ref){const c=C.find(x=>x.ref===ref);if(!c)return;const M=ma
    b.textContent='📤 Envoyer avec les PDF ('+files.length+')';b.classList.remove('sec');
    msg.textContent='PDF prêts. Touchez « Envoyer avec les PDF » : l\'adresse '+(to.join(', ')||'du client')+' est copiée, collez-la dans « À » de Gmail (appui long → Coller).';
    b.onclick=async()=>{let cp=false;if(to.length){try{await navigator.clipboard.writeText(to.join(', '));cp=true}catch(e){}}
-    try{await navigator.share({files,title:m.subject,text:m.body});trace();msg.textContent=(cp?'Adresse copiée ('+to.join(', ')+') : collez-la dans « À ». ':'Ajoutez le destinataire : '+to.join(', ')+'. ')+'Les factures sont jointes.'}catch(e){msg.textContent='Partage annulé.'}};
+    try{await navigator.share({files,title:m.subject,text:m.body});trace();
+     const ios=/iPhone|iPad/i.test(navigator.userAgent);
+     msg.innerHTML=(cp?'Adresse copiée : collez-la dans « À ». ':'')+'Les factures sont jointes.'+(ios?' Sur iPhone, l\'app Mail garde la mise en page mais pas l\'objet : copiez-le ci-dessous.':'')+'<div class="two" style="margin-top:6px"><button type="button" class="go sec" id="rlcpto">Copier l\'adresse</button><button type="button" class="go sec" id="rlcpsub">Copier l\'objet</button></div>';
+     const cpb=(id,t)=>{const x=msg.querySelector(id);if(x)x.onclick=async()=>{try{await navigator.clipboard.writeText(t);x.textContent='✓ Copié'}catch(e){x.textContent=t}}};
+     cpb('#rlcpto',to.join(', '));cpb('#rlcpsub',m.subject)}catch(e){msg.textContent='Partage annulé.'}};
    return}
   if(!shared){files.forEach((fi,i)=>setTimeout(()=>{const u=URL.createObjectURL(fi),a=document.createElement('a');a.href=u;a.download=fi.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},i*400))}
   msg.textContent=(shared?'Partagé avec les factures jointes.':files.length+' PDF téléchargé'+(files.length>1?'s':'')+' ('+files.map(x=>x.name).join(', ')+') : ouvrez le message dans Gmail puis glissez-les dans l\'e-mail (ou trombone → Téléchargements).')+(miss.length?' Non disponible ici : '+miss.join(', ')+' (voir LMB).':'')};
