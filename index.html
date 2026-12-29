@@ -1155,8 +1155,11 @@ function matchOp(op){const STOP=new Set(['SARL','SAS','SASU','EURL','SA','SNC','
  const nums=new Set((op.U.match(/\d{3,6}/g)||[]).map(x=>String(+x)));const R=[];
  C.filter(c=>c.cat==='B2B').forEach(c=>{const F=unpaidOf(c);const learned=(cv(c,'virlib')||[]).filter(k=>k&&op.U.includes(normT(k)));
   const words=[...new Set(normT(cv(c,'nom')).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w)))].filter(w=>new RegExp('\\b'+w+'\\b').test(op.U));
-  if(!F.length&&!learned.length)return;
+  const nw=normT(cv(c,'nom')).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!STOP.has(w)),ot=op.U.replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=2&&!STOP.has(w)&&!/\d/.test(w)&&!/^(VIREMENT|VIR|VOTRE|FAVEUR|CREDITE|CREDIT|FACT|FACTURE|FACTURES|FAC|RECU|SEPA|INST|INSTANTANE|EN|DE|AU|PAR|POUR|REF|MOTIF|EUR|DECEMBRE|JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|REMISE|CHEQUE|PRLV|CB|CARTE)$/.test(w));let abbr='';
+  for(let i=0;i<ot.length-1&&!abbr;i++)for(let k=0;k<nw.length-1;k++)if(nw[k].startsWith(ot[i])&&ot[i].length>=3&&nw[k+1][0]===ot[i+1][0]&&!(ot[i]===nw[k]&&ot[i+1]===nw[k+1])){abbr=ot[i]+' '+ot[i+1]+' = '+nw[k]+' '+nw[k+1];break}
+  if(!F.length&&!learned.length&&!words.length&&!abbr)return;
   const why=[];let sc=0,pick=[];
+  if(abbr){sc+=30;why.push('nom abrégé : '+abbr)}
   if(learned.length){sc+=60;why.push('libellé déjà connu ('+learned[0]+')')}
   if(words.length){sc+=Math.min(30,12*words.length);why.push('nom : '+words.join(', '))}
   const byNo=F.filter(f=>nums.has(String(+(f.no.match(/(\d+)$/)||[])[1])));
@@ -1209,9 +1212,14 @@ function compAnalyse(){const op=parseOp($('ctx').value);const box=$('cres');
   <div class="note">${esc(p.why.join(' · '))}</div>
   <div style="margin:6px 0">${p.F.sort((a,b)=>dIso(a.ech).localeCompare(dIso(b.ech))).map(f=>`<label style="display:flex;gap:8px;align-items:center;${f.ex?'color:#e53935':''}"><input type="checkbox" data-cp="${i}" data-no="${esc(f.no)}" ${p.pick.some(x=>x.no===f.no)?'checked':''}> ${esc(f.no)} du ${esc(f.date||'')} · ${eur(f.m)} · ${f.ex?'échue':'non échue'} ${esc(f.ech||'')}</label>`).join('')||'<span class="note">Aucune facture en attente.</span>'}</div>
   <button type="button" class="btn pri" data-ok="${i}">C'est ce client : enregistrer le règlement</button></div>`).join(''):'<p class="note">Aucune piste trouvée.</p>'}
- <div class="kcard"><b>Autre client</b><div style="display:flex;gap:6px;margin-top:6px"><select id="cother" style="flex:1"><option value="">— choisir —</option>${C.filter(c=>c.cat==='B2B').sort((a,b)=>cv(a,'nom').localeCompare(cv(b,'nom'))).map(c=>`<option value="${c.ref}">${esc(cv(c,'nom'))} · ${esc(c.ville||'')}</option>`).join('')}</select><button class="btn" id="cothgo" type="button">Voir ses factures</button></div></div>`;
+ <div class="kcard"><b>Autre client</b><div style="display:flex;gap:6px;margin-top:6px"><input id="cothq" placeholder="Tapez quelques lettres du client…" autocomplete="off" style="flex:1"></div><div id="cothl"></div></div>`;
  box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>compSave(R[+b.dataset.ok].c,[...box.querySelectorAll(`[data-cp="${b.dataset.ok}"]:checked`)].map(x=>x.dataset.no)));
- $('cothgo').onclick=()=>{const c=C.find(x=>x.ref===$('cother').value);if(!c)return;compAnalyse2(op,[{c,sc:0,why:['choisi à la main'],pick:[],F:unpaidOf(c)},...R])}}
+ const pickO=c=>compAnalyse2(op,[{c,sc:0,why:['choisi à la main'],pick:[],F:unpaidOf(c)},...R.filter(x=>x.c.ref!==c.ref)]);
+ $('cothq').oninput=()=>{const q=nrm($('cothq').value).trim(),ws=q.split(/\s+/).filter(Boolean);if(!ws.length){$('cothl').innerHTML='';return}
+  const M=C.filter(c=>c.cat==='B2B').filter(c=>{const h=nrm(cv(c,'nom')+' '+(c.ville||'')+' '+c.ref);return ws.every(w=>h.includes(w))}).sort((a,b)=>unpaidOf(b).length-unpaidOf(a).length||cv(a,'nom').localeCompare(cv(b,'nom'))).slice(0,8);
+  $('cothl').innerHTML=M.map(c=>{const n=unpaidOf(c).length;return `<button type="button" class="btn" data-cth="${c.ref}" style="display:block;width:100%;text-align:left;margin-top:6px">${esc(cv(c,'nom'))} <span class="note">· ${esc(c.ville||'')} · ${n?n+' facture(s) en attente':'aucune facture en attente'}</span></button>`}).join('')||'<p class="note">Aucun client trouvé.</p>';
+  $('cothl').querySelectorAll('[data-cth]').forEach(b=>b.onclick=()=>pickO(C.find(x=>x.ref===b.dataset.cth)))};
+ $('cothq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('cothl').querySelector('[data-cth]')?.click()}}}
 function compAnalyse2(op,R){const box=$('cres');CRES={op,R};
  box.innerHTML=R.map((p,i)=>`<div class="kcard"><b>${i+1}. ${esc(cv(p.c,'nom'))}</b><div class="note">${esc(p.why.join(' · '))}</div><div style="margin:6px 0">${p.F.map(f=>`<label style="display:flex;gap:8px;align-items:center;${f.ex?'color:#e53935':''}"><input type="checkbox" data-cp="${i}" data-no="${esc(f.no)}" ${p.pick.some(x=>x.no===f.no)?'checked':''}> ${esc(f.no)} du ${esc(f.date||'')} · ${eur(f.m)} · ${f.ex?'échue':'non échue'} ${esc(f.ech||'')}</label>`).join('')||'<span class="note">Aucune facture en attente.</span>'}</div><button type="button" class="btn pri" data-ok="${i}">C'est ce client : enregistrer le règlement</button></div>`).join('');
  box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>compSave(R[+b.dataset.ok].c,[...box.querySelectorAll(`[data-cp="${b.dataset.ok}"]:checked`)].map(x=>x.dataset.no)))}
