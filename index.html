@@ -1151,7 +1151,7 @@ function parseOp(t){const T=String(t||'');const am=[...T.matchAll(/(\d{1,3}(?:[ 
  const first=T.split(/\n/).map(x=>x.trim()).filter(Boolean)[0]||'';
  return{T,U:normT(T),m:am.length?Math.max(...am):0,neg,date:date||new Date().toLocaleDateString('fr-FR'),lib:first.slice(0,80)}}
 function libKey(lib){const w=normT(lib).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(x=>x&&!/^\d+$/.test(x)&&!['VIR','VIREMENT','SEPA','DE','DU','EN','VOTRE','FAVEUR','RECU','INST','REF'].includes(x));return w.slice(0,2).join(' ')}
-function matchOp(op){const STOP=new Set(['SARL','SAS','SASU','EURL','SA','SNC','BIO','BIOCOOP','LES','LA','LE','DES','DE','DU','ET','AU','AUX','MAGASIN','EPICERIE','DISTRIBUTION','FRANCE','MARKET','CARREFOUR','LECLERC','INTERMARCHE','HYPERMARCHE','CITY','EXPRESS','PRIMEUR','PRIMEURS','FERME','SAINT','ST','FRA']);
+function matchOp(op){const RG=(()=>{const m=op.U.replace(/(?<=\b|\s)O(?=\d)|(?<=\d)O\b/g,'0').match(/(?:DU\s+|FACT\w*\s+)?(\d{1,2})(?:[.\/-](\d{1,2}))?(?:[.\/-]\d{2,4})?\s+(?:AU|A)\s+(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/);if(!m)return null;const y=+m[5]<100?2000+ +m[5]:+m[5],m2=+m[4],m1=m[2]?+m[2]:m2,p=n=>String(n).padStart(2,'0');return [`${y}-${p(m1)}-${p(+m[1])}`,`${y}-${p(m2)}-${p(+m[3])}`]})();const STOP=new Set(['SARL','SAS','SASU','EURL','SA','SNC','BIO','BIOCOOP','LES','LA','LE','DES','DE','DU','ET','AU','AUX','MAGASIN','EPICERIE','DISTRIBUTION','FRANCE','MARKET','CARREFOUR','LECLERC','INTERMARCHE','HYPERMARCHE','CITY','EXPRESS','PRIMEUR','PRIMEURS','FERME','SAINT','ST','FRA']);
  const nums=new Set((op.U.match(/\d{3,6}/g)||[]).map(x=>String(+x)));const R=[];
  C.filter(c=>c.cat==='B2B').forEach(c=>{const F=unpaidOf(c);const learned=(cv(c,'virlib')||[]).filter(k=>k&&op.U.includes(normT(k)));
   const words=[...new Set(normT(cv(c,'nom')).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w)))].filter(w=>new RegExp('\\b'+w+'\\b').test(op.U));
@@ -1160,6 +1160,9 @@ function matchOp(op){const STOP=new Set(['SARL','SAS','SASU','EURL','SA','SNC','
   if(!F.length&&!learned.length&&!words.length&&!abbr)return;
   const why=[];let sc=0,pick=[];
   if(abbr){sc+=30;why.push('nom abrégé : '+abbr)}
+  if(RG&&F.length){const inR=F.filter(f=>{const d=dIso(f.date);return d>=RG[0]&&d<=RG[1]}),tot=inR.reduce((t,f)=>t+f.m,0);
+   if(inR.length&&Math.abs(tot-op.m)<0.005){sc+=(words.length||abbr||learned.length)?70:45;pick=inR;why.push(inR.length+' facture(s) du '+dfr(RG[0])+' au '+dfr(RG[1])+' = montant exact')}
+   else if(inR.length&&(words.length||abbr||learned.length)){sc+=10;if(!pick.length)pick=inR;why.push(inR.length+' facture(s) du '+dfr(RG[0])+' au '+dfr(RG[1])+' = '+eur(tot)+(tot>op.m?' (écart '+eur(tot-op.m)+')':' (écart '+eur(op.m-tot)+')'))}}
   if(learned.length){sc+=60;why.push('libellé déjà connu ('+learned[0]+')')}
   if(words.length){sc+=Math.min(30,12*words.length);why.push('nom : '+words.join(', '))}
   const byNo=F.filter(f=>nums.has(String(+(f.no.match(/(\d+)$/)||[])[1])));
