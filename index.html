@@ -234,7 +234,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 .res td.sub{font-weight:700;background:var(--card)}.res tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 </style>
 <section id="v-stat" hidden>
-<div class="bar ssub" role="tablist"><button class="chip" data-ssub="tdb" type="button">Tableau de bord</button><button class="chip" data-ssub="act" type="button">Clients actifs</button><button class="chip" data-ssub="rq" type="button">Requêteur des ventes</button><button class="chip" data-ssub="trt" type="button">Remises de traites</button><button class="chip" data-ssub="com" type="button">Commissions</button></div>
+<div class="bar ssub" role="tablist"><button class="chip" data-ssub="tdb" type="button">Tableau de bord</button><button class="chip" data-ssub="act" type="button">Clients actifs</button><button class="chip" data-ssub="rq" type="button">Requêteur des ventes</button></div>
 <div id="s-tdb" class="viz-root"></div>
 <div id="s-act" class="viz-root"></div>
 <div id="s-rq">
@@ -256,18 +256,6 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div class="bar"><button class="btn pri" id="rgo" type="button">Lancer la requête</button><input id="rname" type="text" placeholder="Nom de la requête à enregistrer" aria-label="Nom de la requête" style="flex:1 1 200px"><button class="btn" id="rsave" type="button">Enregistrer comme modèle</button><button class="btn" id="rcopy" type="button">Copier pour Excel</button><span class="ok" id="rmsg" aria-live="polite"></span></div>
 <p class="note" id="rsrc"></p>
 <div class="scroll"><table class="res" id="rres"></table></div>
-</div>
-<div id="s-trt">
-<h2 style="font-size:22px">Factures par mode de règlement (remise des traites)</h2>
-<p class="note">Bornez les dates de facture et choisissez le mode de règlement. Avec « LCR directe 30 jours non acceptée », la liste donne tout ce qu'il faut pour la remise à la banque : client, facture, échéance, montant TTC et coordonnées bancaires.</p>
-<div class="bar"><input id="tdu" type="date" aria-label="Factures du"><input id="tau" type="date" aria-label="au"><select id="treg" aria-label="Mode de règlement"></select><button class="btn pri" id="tgo" type="button">Afficher</button><button class="btn" id="tcopy" type="button">Copier pour Excel</button><button class="btn" id="tbank" type="button">Générer le fichier banque</button><span class="ok" id="tmsg"></span></div>
-<div class="scroll"><table class="res" id="tres"></table></div>
-</div>
-<div id="s-com">
-<h2 style="font-size:22px">Calcul des commissions</h2>
-<p class="note">Base : factures <b>émises</b> entre les deux dates et <b>déjà réglées</b> au moment du calcul, CA HT, des clients rattachés à chaque commercial (le commercial est figé sur la facture au moment où elle est émise). Hors revente d'huile ; dépôts-vente : HT facturé moins la prestation du magasin (30 %). Les factures de la période pas encore réglées sont listées à part : elles entreront dans un prochain calcul. Cliquez sur un n° de facture pour l'ouvrir, l'imprimer ou l'envoyer au commercial. Le taux vient de la fiche du commercial (Contacts → Commerciaux).</p>
-<div class="bar"><label class="note" for="kdu">Factures du</label><input id="kdu" type="date" aria-label="Factures émises du"><label class="note" for="kau">au</label><input id="kau" type="date" aria-label="au"><select id="kcom" aria-label="Commercial"><option value="">Tous les commerciaux</option></select><button class="btn pri" id="kgo" type="button">Calculer</button><button class="btn" id="kcopy" type="button">Copier pour Excel</button><span class="ok" id="kmsg"></span></div>
-<div id="kres"></div>
 </div>
 </section>
 <section id="v-prod" hidden><div class="bar psub"><button class="chip" data-psub="saisie" type="button">Saisie de production</button><button class="chip" data-psub="plan" type="button">Planning</button></div>
@@ -314,7 +302,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div id="pout"></div>
 </section>
 <section id="v-compta" hidden>
-<div class="bar" id="cpseg"><button class="chip" aria-pressed="true" data-cp="rap">Rapprochement bancaire</button><button class="chip" aria-pressed="false" data-cp="exp">Export comptable</button></div>
+<div class="bar" id="cpseg"><button class="chip" aria-pressed="true" data-cp="rap">Rapprochement bancaire</button><button class="chip" aria-pressed="false" data-cp="exp">Export comptable</button><button class="chip" aria-pressed="false" data-cp="trt">Remises de traites</button><button class="chip" aria-pressed="false" data-cp="com">Commissions</button></div>
 <div id="cp-rap"><h2 style="margin:4px 0 6px">Rapprochement bancaire</h2>
 <p class="note" style="margin:0 0 10px">Collez ici un virement reçu (le texte de l'opération), ou une capture d'écran de l'appli bancaire (Ctrl+V ou bouton). L'outil cherche à quel client et quelle(s) facture(s) il correspond. Vous confirmez, il apprend le libellé du client pour la prochaine fois.</p>
 <div id="cbox" tabindex="0" style="border:2px dashed var(--line);border-radius:10px;padding:10px">
@@ -325,6 +313,18 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <h3 style="margin:18px 0 6px">Derniers règlements saisis</h3><div id="chist"></div>
 </div>
 <div id="cp-exp" hidden><div><h2 style="margin:4px 0 6px">Export comptable (Cegid)</h2><p class="note" style="margin:0 0 8px">Journal des ventes du mois au format TRA, comme l'export LMB envoyé à la comptable : factures et avoirs, 411 + compte auxiliaire, 707000 / 708500 (port), TVA 4457105 (5,5 %) / 4457102 (20 %).</p><div class="bar" style="margin:0"><label class="note" for="tramois">Mois</label><input type="month" id="tramois" aria-label="Mois à exporter" style="flex:0 0 200px;width:200px"><button class="btn pri" id="trago" type="button">Télécharger VENTES.tra</button><span class="note" id="trast"></span></div></div>
+</div>
+<div id="s-trt" hidden>
+<h2 style="font-size:22px">Factures par mode de règlement (remise des traites)</h2>
+<p class="note">Bornez les dates de facture et choisissez le mode de règlement. Avec « LCR directe 30 jours non acceptée », la liste donne tout ce qu'il faut pour la remise à la banque : client, facture, échéance, montant TTC et coordonnées bancaires.</p>
+<div class="bar"><input id="tdu" type="date" aria-label="Factures du"><input id="tau" type="date" aria-label="au"><select id="treg" aria-label="Mode de règlement"></select><button class="btn pri" id="tgo" type="button">Afficher</button><button class="btn" id="tcopy" type="button">Copier pour Excel</button><button class="btn" id="tbank" type="button">Générer le fichier banque</button><span class="ok" id="tmsg"></span></div>
+<div class="scroll"><table class="res" id="tres"></table></div>
+</div>
+<div id="s-com" hidden>
+<h2 style="font-size:22px">Calcul des commissions</h2>
+<p class="note">Base : factures <b>émises</b> entre les deux dates et <b>déjà réglées</b> au moment du calcul, CA HT, des clients rattachés à chaque commercial (le commercial est figé sur la facture au moment où elle est émise). Hors revente d'huile ; dépôts-vente : HT facturé moins la prestation du magasin (30 %). Les factures de la période pas encore réglées sont listées à part : elles entreront dans un prochain calcul. Cliquez sur un n° de facture pour l'ouvrir, l'imprimer ou l'envoyer au commercial. Le taux vient de la fiche du commercial (Contacts → Commerciaux).</p>
+<div class="bar"><label class="note" for="kdu">Factures du</label><input id="kdu" type="date" aria-label="Factures émises du"><label class="note" for="kau">au</label><input id="kau" type="date" aria-label="au"><select id="kcom" aria-label="Commercial"><option value="">Tous les commerciaux</option></select><button class="btn pri" id="kgo" type="button">Calculer</button><button class="btn" id="kcopy" type="button">Copier pour Excel</button><span class="ok" id="kmsg"></span></div>
+<div id="kres"></div>
 </div>
 </section>
 <section id="v-inv" class="inv" hidden><div class="bar" id="imode"><button class="chip" data-im="tour" type="button" aria-pressed="true">Inventaire tournant</button><button class="chip" data-im="an" type="button" aria-pressed="false">Inventaire annuel chiffré</button></div><div id="invtr"></div><div id="invan" hidden>
@@ -1195,7 +1195,7 @@ function traLines(mois){const pad=(v,n)=>String(v??'').slice(0,n).padEnd(n),amt=
 function traDownload(mois){const {txt,chk}=traLines(mois);const b=new Uint8Array(txt.length);for(let i=0;i<txt.length;i++){const k=txt.charCodeAt(i);b[i]=k<256?k:63}
  const u=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download='VENTES '+mois+'.tra';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return chk}
 let CRES=null;
-function renderCompta(){{const sg=$('cpseg');if(sg&&!sg.dataset.on){sg.dataset.on=1;sg.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{sg.querySelectorAll('[data-cp]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cp-rap').hidden=b.dataset.cp!=='rap';$('cp-exp').hidden=b.dataset.cp!=='exp'})}}{const mi=$('tramois');if(mi&&!mi.value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);mi.value=d.toISOString().slice(0,7)}const g=$('trago');if(g&&!g.dataset.on){g.dataset.on=1;g.onclick=()=>{const m=$('tramois').value;if(!m)return;const k=traDownload(m);$('trast').textContent=k.n?`${k.n} pièce(s) · débit ${eur2(k.d)} = crédit ${eur2(k.c)}`:'Aucune facture ni avoir sur ce mois.'}}}const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
+function renderCompta(){{const sg=$('cpseg');if(sg&&!sg.dataset.on){sg.dataset.on=1;sg.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{sg.querySelectorAll('[data-cp]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cp-rap').hidden=b.dataset.cp!=='rap';$('cp-exp').hidden=b.dataset.cp!=='exp';$('s-trt').hidden=b.dataset.cp!=='trt';$('s-com').hidden=b.dataset.cp!=='com'})}}{const mi=$('tramois');if(mi&&!mi.value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);mi.value=d.toISOString().slice(0,7)}const g=$('trago');if(g&&!g.dataset.on){g.dataset.on=1;g.onclick=()=>{const m=$('tramois').value;if(!m)return;const k=traDownload(m);$('trast').textContent=k.n?`${k.n} pièce(s) · débit ${eur2(k.d)} = crédit ${eur2(k.c)}`:'Aucune facture ni avoir sur ce mois.'}}}const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
  L.sort((a,b)=>dIso(b.r.le||'').localeCompare(dIso(a.r.le||'')));
  h.innerHTML=L.length?`<table style="width:100%;font-size:14px">${L.slice(0,30).map(({c,r})=>`<tr><td>${esc(r.le||'')}</td><td>${esc(cv(c,'nom')||c.nom||'')}</td><td>${esc(r.no)}${r.partiel?' (partiel)':''}</td><td class="num">${eur(+r.m)}</td><td class="note">${esc((r.libelle||'').slice(0,40))}</td></tr>`).join('')}</table>`:'<p class="note">Aucun règlement saisi pour l\'instant.</p>';
  $('cgo').onclick=()=>compAnalyse();$('cclr').onclick=()=>{$('ctx').value='';$('cres').innerHTML='';$('cocr').textContent='';CRES=null};
@@ -1429,7 +1429,7 @@ $('rgo').onclick=runStat;
 
 // ===== Tableau de bord (données de démonstration) =====
 let SSUB='tdb';
-function showSsub(){document.querySelectorAll('[data-ssub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ssub===SSUB));['tdb','act','rq','trt','com'].forEach(k=>$('s-'+k).hidden=k!==SSUB);if(SSUB==='tdb')renderTdb();if(SSUB==='act')renderAct()}
+function showSsub(){document.querySelectorAll('[data-ssub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ssub===SSUB));['tdb','act','rq'].forEach(k=>$('s-'+k).hidden=k!==SSUB);if(SSUB==='tdb')renderTdb();if(SSUB==='act')renderAct()}
 document.querySelector('.ssub').onclick=e=>{const b=e.target.closest('[data-ssub]');if(b){SSUB=b.dataset.ssub;showSsub()}};
 const MOIS=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
 const TCATS=['Crackers sachet','Crackers vrac 1 kg','Mini crackers','TXIPS','Crumbles et Kurruskarri','PLV / présentoirs','Port et divers'];
