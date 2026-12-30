@@ -1475,7 +1475,7 @@ function buildHist(J){HD=J;{const mx=(J.d||[]).reduce((a,b)=>b>a?b:a,'');if(/^\d
  HO={};J.r.forEach(([di,ai,ci,q,ca])=>{const a=J.a[ai];if(q<=0||/Port|divers/.test(a[2]))return;const cr=J.c[ci][0],d=J.d[di],dt=d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);const L=(HO[cr]??={});const o=(L[dt]??={no:'LMB',date:dt,l:[]});o.l.push({ref:a[3],lib:a[1],q})});
  Object.keys(HO).forEach(k=>HO[k]=Object.values(HO[k]));AH=null;
 }
-let TB={per:'annee',m:NOWM,axe:'cat',y:CURY};
+let TB={per:'annee',m:NOWM,axe:'cat',y:CURY,base:'fac'};
 let OBJ=(()=>{try{return JSON.parse(localStorage.getItem('sm-obj'))||null}catch(e){return null}})()||{growth:10};
 const sumRows=(rows,f)=>rows.reduce((s,r)=>s+(f?(f(r)?r.ca:0):r.ca),0);
 const lastM=y=>y===CURY?NOWM:11;
@@ -1492,24 +1492,25 @@ function renderTdb(){
  if(!HD){$('s-tdb').innerHTML='<p class="note">Chargement de l\'historique des ventes…</p>';return}
  const Y=TB.y,Y1=Y-1,LM=lastM(Y);
  const M=months(),rN=M.flatMap(m=>TD[Y][m]),r1=M.flatMap(m=>TD[Y1][m].filter(r=>!(Y===CURY&&m===NOWM)||r.d<=TODD));
- const n=sumRows(rN),n1=sumRows(r1),ob=objOf(n1),p=pct(n,ob),ev=pct(n-n1,n1);
- const OC=O.filter(o=>o.st<3&&!o.lmb&&!o.annul).filter(o=>{const d=frIso(o.date);return +d.slice(0,4)===Y&&M.includes(+d.slice(4,6)-1)}),enc=OC.reduce((s,o)=>s+totals(o).prod,0),nc=n+enc,pc=pct(nc,ob),evc=pct(nc-n1,n1);
+ const CMD=TB.base==='cmd',OCA=O.filter(o=>o.st<3&&!o.lmb&&!o.annul&&+frIso(o.date).slice(0,4)===Y),encM=m=>CMD?OCA.filter(o=>+frIso(o.date).slice(4,6)-1===m).reduce((s,o)=>s+totals(o).prod,0):0;
+ const OC=OCA.filter(o=>M.includes(+frIso(o.date).slice(4,6)-1)),enc=CMD?OC.reduce((s,o)=>s+totals(o).prod,0):0;
+ const n=sumRows(rN)+enc,n1=sumRows(r1),ob=objOf(n1),p=pct(n,ob),ev=pct(n-n1,n1);
  const lab=TB.per==='mois'?MOIS[TB.m]+' '+Y:TB.per==='trim'?`T${Math.floor(TB.m/3)+1} ${Y}`:(Y===CURY?`Année ${Y} (janv. → ${MOIS[NOWM].toLowerCase()} en cours)`:`Année ${Y}`);
  const AX={cat:['Catégorie',TCATS,r=>r.cat],com:['Commercial',[...COMS.map(m=>m.nom),'Sans commercial'],r=>comN(r.c)],sect:['Secteur / tournée',SECTL(),r=>sectN(r.c)]}[TB.axe];
  const brk=AX[1].map(k=>{const a=sumRows(rN,r=>AX[2](r)===k),b=sumRows(r1,r=>AX[2](r)===k);return{k,a,b,o:objOf(b)}}).filter(b=>b.a||b.b);
  // monthly chart
- const W=760,H=260,pl=56,pb=28,pt=10,bw=(W-pl-10)/12,mx=Math.max(...[...Array(12).keys()].map(m=>Math.max(sumRows(TD[Y][m]),objOf(sumRows(TD[Y1][m])))))*1.1;
+ const W=760,H=260,pl=56,pb=28,pt=10,bw=(W-pl-10)/12,mx=Math.max(...[...Array(12).keys()].map(m=>Math.max(sumRows(TD[Y][m])+encM(m),objOf(sumRows(TD[Y1][m])))))*1.1;
  const y=v=>pt+(H-pt-pb)*(1-v/mx),ticks=[];for(let t=0;t<=mx;t+=(mx>45000?10000:5000))ticks.push(t);
  let svg=`<svg class="ch" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="CA mensuel ${Y} comparé à ${Y1} et à l'objectif">`;
  ticks.forEach(t=>svg+=`<line x1="${pl}" x2="${W-4}" y1="${y(t)}" y2="${y(t)}" stroke="#eceff2"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end">${(t/1000).toLocaleString('fr-FR')} k€</text>`);
- for(let m=0;m<12;m++){const x=pl+m*bw,a=m<=LM?sumRows(TD[Y][m]):0,b=sumRows(TD[Y1][m].filter(r=>!(Y===CURY&&m===NOWM)||r.d<=TODD)),o=objOf(b),sel=M.includes(m),w=(bw-10)/2;
+ for(let m=0;m<12;m++){const x=pl+m*bw,a=m<=LM?sumRows(TD[Y][m])+encM(m):0,b=sumRows(TD[Y1][m].filter(r=>!(Y===CURY&&m===NOWM)||r.d<=TODD)),o=objOf(b),sel=M.includes(m),w=(bw-10)/2;
   svg+=`<rect x="${x+4}" y="${y(b)}" width="${w}" height="${H-pb-y(b)}" rx="3" fill="var(--s-n1)" data-tip="${MOIS[m]} ${Y1}${Y===CURY&&m===NOWM?' (1er au '+TODD+')':''} : ${fe(b)}"/>`;
   if(a)svg+=`<rect x="${x+6+w}" y="${y(a)}" width="${w}" height="${H-pb-y(a)}" rx="3" fill="var(--s-n)" opacity="${sel?1:.45}" data-tip="${MOIS[m]} ${Y} : ${fe(a)} (objectif ${fe(o)}, ${Math.round(pct(a,o))} %)"/>`;
   svg+=`<line x1="${x+2}" x2="${x+bw-2}" y1="${y(o)}" y2="${y(o)}" stroke="var(--s-obj)" stroke-width="2" data-tip="Objectif ${MOIS[m]} : ${fe(o)}"/><rect x="${x}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent" data-tip="${MOIS[m]} — ${Y} : ${a?fe(a):'—'} · ${Y1} : ${fe(b)} · objectif : ${fe(o)}" style="cursor:pointer" data-mm="${m}"/>`;
   svg+=`<text x="${x+bw/2}" y="${H-10}" text-anchor="middle" ${sel?'class="val"':''}>${MOIS[m]}</text>`}
  svg+=`</svg>`;
  // cumulative progress
- const cumN=[],cum1=[],cumO=[];let c1=0,c2=0,c3=0;for(let m=0;m<12;m++){c2+=sumRows(TD[Y1][m]);c3+=objOf(sumRows(TD[Y1][m]));cum1.push(c2);cumO.push(c3);if(m<=LM){c1+=sumRows(TD[Y][m]);cumN.push(c1)}}
+ const cumN=[],cum1=[],cumO=[];let c1=0,c2=0,c3=0;for(let m=0;m<12;m++){c2+=sumRows(TD[Y1][m]);c3+=objOf(sumRows(TD[Y1][m]));cum1.push(c2);cumO.push(c3);if(m<=LM){c1+=sumRows(TD[Y][m])+encM(m);cumN.push(c1)}}
  const mx2=Math.max(...cumO,...cumN,...cum1)*1.05,y2=v=>pt+(H-pt-pb)*(1-v/mx2),x2=m=>pl+m*(W-pl-150)/11;
  const path=a=>a.map((v,m)=>(m?'L':'M')+x2(m).toFixed(1)+','+y2(v).toFixed(1)).join(' ');
  let svg2=`<svg class="ch" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="CA cumulé ${Y} comparé à ${Y1} et à l'objectif">`;
@@ -1524,31 +1525,24 @@ function renderTdb(){
  brk.forEach((b,i)=>{const yy=i*rowH+8,pp=pct(b.a,b.o);svg3+=`<text x="${lx-10}" y="${yy+17}" text-anchor="end" class="val">${esc(b.k)}</text><rect x="${lx}" y="${yy+4}" width="${Math.max(2,bx(b.a)-lx)}" height="18" rx="3" fill="var(--s-n)" data-tip="${esc(b.k)} — ${Y} : ${fe(b.a)} · ${Y1} : ${fe(b.b)} · objectif : ${fe(b.o)}"/><line x1="${bx(b.o)}" x2="${bx(b.o)}" y1="${yy}" y2="${yy+26}" stroke="var(--s-obj)" stroke-width="2.5" data-tip="Objectif ${esc(b.k)} : ${fe(b.o)}"/><line x1="${bx(b.b)}" x2="${bx(b.b)}" y1="${yy+6}" y2="${yy+20}" stroke="#8a96a3" stroke-width="2" stroke-dasharray="3 2" data-tip="${esc(b.k)} ${Y1} : ${fe(b.b)}"/><text x="${BW-62}" y="${yy+17}" text-anchor="end" class="val">${fe(b.a)}</text><text x="${BW-4}" y="${yy+17}" text-anchor="end">${b.o?Math.round(pp)+' %':'nouveau'}</text>`});
  svg3+='</svg>';
  $('s-tdb').innerHTML=`<div class="invhead"><h2 style="font-size:24px;margin:0">Tableau de bord — ${lab}</h2></div>
- <p class="note"><b>Chiffres réels LMB</b> (CA HT facturé, avoirs déduits) du 21/07/2023 au ${TODD}/12/${CURY}. ${Y===CURY?`Le mois en cours est comparé à la même période de ${Y1} (1er au ${TODD}). `:''}Objectif provisoire = N-1 + x % ; la direction pourra le saisir mois par mois.</p>
- <div class="bar"><select id="tyr" aria-label="Année">${[2024,2025,2026].map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><div class="bar" style="margin:0">${[['mois','Mois'],['trim','Trimestre'],['annee','Année en cours']].map(([k,l])=>`<button class="chip" type="button" data-tper="${k}" aria-pressed="${TB.per===k}">${l}</button>`).join('')}</div>
+ <p class="note"><b>Chiffres réels LMB</b> (CA HT facturé, avoirs déduits) du 21/07/2023 au ${TODD}/12/${CURY}. ${Y===CURY?`Le mois en cours est comparé à la même période de ${Y1} (1er au ${TODD}). `:''}Objectif provisoire = N-1 + x % ; la direction pourra le saisir mois par mois.${CMD?` <b>Commandé</b> = facturé + commandes saisies dans la Gestion pas encore facturées (date de commande, HT hors port) ; ${Y1} reste en facturé, ses commandes étant toutes facturées.`:''}</p>
+ <div class="bar"><select id="tyr" aria-label="Année">${[2024,2025,2026].map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><div class="bar" style="margin:0">${[['mois','Mois'],['trim','Trimestre'],['annee','Année en cours']].map(([k,l])=>`<button class="chip" type="button" data-tper="${k}" aria-pressed="${TB.per===k}">${l}</button>`).join('')}</div><select id="tbase" aria-label="Base du chiffre d'affaires"><option value="fac" ${!CMD?'selected':''}>Facturé HT</option><option value="cmd" ${CMD?'selected':''}>Commandé HT</option></select>
  ${TB.per!=='annee'?`<select id="tmo" aria-label="Mois">${MOIS.slice(0,LM+1).map((m,i)=>`<option value="${i}" ${i===TB.m?'selected':''}>${m} ${Y}</option>`).join('')}</select>`:''}
  <label class="note" for="tax" style="margin-left:8px">Détail par</label><select id="tax"><option value="cat" ${TB.axe==='cat'?'selected':''}>Catégorie d'articles</option><option value="com" ${TB.axe==='com'?'selected':''}>Commercial</option></select>${TB.axe==='com'?'<span class="note">(rattachez les clients aux commerciaux dans Contacts)</span>':''}
  <label class="note" for="tobj" style="margin-left:8px">Objectif = N-1 +</label><input id="tobj" type="number" step="1" value="${OBJ.growth}" style="width:80px;flex:0 0 80px"> %</div>
  <div class="kp4">
-  <div class="kpi"><span>CA HT réalisé</span><strong>${fe(n)}</strong></div>
+  <div class="kpi"><span>CA HT ${CMD?'commandé':'réalisé'}</span><strong>${fe(n)}</strong>${CMD?`<span>dont ${fe(enc)} commandés pas encore facturés (${OC.length} commande${OC.length>1?'s':''})</span>`:''}</div>
   <div class="kpi"><span>Objectif</span><strong>${fe(ob)}</strong><div class="pbar"><i style="width:${Math.min(100,p)}%;background:${p>=100?'var(--good)':p>=90?'var(--warn)':'var(--bad)'}"></i></div><span>${Math.round(p)} % atteint ${stat(p)}</span></div>
   <div class="kpi"><span>Même période ${Y1}</span><strong>${fe(n1)}</strong><span>${ev>=0?'▲ +':'▼ '}${ev.toFixed(1).replace('.',',')} % vs N-1</span></div>
   <div class="kpi"><span>Reste à faire pour l'objectif</span><strong>${fe(Math.max(0,ob-n))}</strong></div>
  </div>
- <div class="kp4">
-  <div class="kpi"><span>CA HT commandé</span><strong>${fe(nc)}</strong><span>réalisé + ${fe(enc)} commandés pas encore facturés (${OC.length} commande${OC.length>1?'s':''})</span></div>
-  <div class="kpi"><span>Objectif (sur le commandé)</span><strong>${fe(ob)}</strong><div class="pbar"><i style="width:${Math.min(100,pc)}%;background:${pc>=100?'var(--good)':pc>=90?'var(--warn)':'var(--bad)'}"></i></div><span>${Math.round(pc)} % atteint ${stat(pc)}</span></div>
-  <div class="kpi"><span>Même période ${Y1}</span><strong>${fe(n1)}</strong><span>${evc>=0?'▲ +':'▼ '}${evc.toFixed(1).replace('.',',')} % vs N-1 (commandé)</span></div>
-  <div class="kpi"><span>Reste à faire sur le commandé</span><strong>${fe(Math.max(0,ob-nc))}</strong></div>
- </div>
- <p class="note">Commandé = facturé + commandes saisies dans la Gestion sur la période (date de commande) pas encore facturées, HT hors port. ${Y1} : les commandes d'alors sont toutes facturées, le commandé égale le facturé.</p>
  <div class="chartbox"><h3>Chiffre d'affaires mensuel</h3><div class="lg"><span><i style="background:var(--s-n)"></i>${Y}</span><span><i style="background:var(--s-n1)"></i>${Y1}</span><span><i class="tick" style="background:var(--s-obj)"></i>Objectif</span></div>${svg}<p class="note">Cliquez sur un mois pour l'afficher.</p></div>
  <div class="chartbox"><h3>Cumul depuis janvier</h3><div class="lg"><span><i style="background:var(--s-n)"></i>${Y}</span><span><i style="background:var(--s-n1)"></i>${Y1}</span><span><i class="tick" style="background:var(--s-obj)"></i>Objectif (pointillés)</span></div>${svg2}</div>
  <div class="chartbox"><h3>Par ${AX[0].toLowerCase()} — ${lab}</h3><div class="lg"><span><i style="background:var(--s-n)"></i>Réalisé ${Y}</span><span><i class="tick" style="background:var(--s-obj)"></i>Objectif</span><span><i class="tick" style="background:#8a96a3"></i>${Y1}</span></div>${svg3}
  <div class="scroll"><table class="res"><tr><th>${AX[0]}</th><th class="num">${Y}</th><th class="num">${Y1}</th><th class="num">Évol.</th><th class="num">Objectif</th><th class="num">% objectif</th><th>État</th></tr>${brk.map(b=>{const pp=pct(b.a,b.o),e=pct(b.a-b.b,b.b);return `<tr><td>${esc(b.k)}</td><td class="num">${fe(b.a)}</td><td class="num">${fe(b.b)}</td><td class="num">${b.b?(e>=0?'+':'')+e.toFixed(1).replace('.',',')+' %':'—'}</td><td class="num">${fe(b.o)}</td><td class="num">${b.o?Math.round(pp)+' %':'—'}</td><td>${b.o?stat(pp):'<span class="st n">★ Nouveau</span>'}</td></tr>`}).join('')}<tr class="trtot"><td>Total</td><td class="num">${fe(n)}</td><td class="num">${fe(n1)}</td><td class="num">${ev>=0?'+':''}${ev.toFixed(1).replace('.',',')} %</td><td class="num">${fe(ob)}</td><td class="num">${Math.round(p)} %</td><td>${stat(p)}</td></tr></table></div></div>`;
  const R=$('s-tdb');R.querySelectorAll('[data-tper]').forEach(b=>b.onclick=()=>{TB.per=b.dataset.tper;renderTdb()});
  if($('tmo'))$('tmo').onchange=e=>{TB.m=+e.target.value;renderTdb()};
- $('tax').onchange=e=>{TB.axe=e.target.value;renderTdb()};$('tyr').onchange=e=>{TB.y=+e.target.value;TB.m=Math.min(TB.m,lastM(TB.y));renderTdb()};
+ $('tax').onchange=e=>{TB.axe=e.target.value;renderTdb()};$('tbase').onchange=e=>{TB.base=e.target.value;renderTdb()};$('tyr').onchange=e=>{TB.y=+e.target.value;TB.m=Math.min(TB.m,lastM(TB.y));renderTdb()};
  $('tobj').onchange=e=>{OBJ.growth=parseFloat(e.target.value)||0;try{localStorage.setItem('sm-obj',JSON.stringify(OBJ))}catch(x){}renderTdb()};
  R.querySelectorAll('[data-mm]').forEach(r=>r.onclick=()=>{TB.m=+r.dataset.mm;if(TB.m>LM)return;TB.per='mois';renderTdb()});
 }
