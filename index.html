@@ -1493,6 +1493,7 @@ function renderTdb(){
  const Y=TB.y,Y1=Y-1,LM=lastM(Y);
  const M=months(),rN=M.flatMap(m=>TD[Y][m]),r1=M.flatMap(m=>TD[Y1][m].filter(r=>!(Y===CURY&&m===NOWM)||r.d<=TODD));
  const n=sumRows(rN),n1=sumRows(r1),ob=objOf(n1),p=pct(n,ob),ev=pct(n-n1,n1);
+ const OC=O.filter(o=>o.st<3&&!o.lmb&&!o.annul).filter(o=>{const d=frIso(o.date);return +d.slice(0,4)===Y&&M.includes(+d.slice(4,6)-1)}),enc=OC.reduce((s,o)=>s+totals(o).prod,0),nc=n+enc,pc=pct(nc,ob),evc=pct(nc-n1,n1);
  const lab=TB.per==='mois'?MOIS[TB.m]+' '+Y:TB.per==='trim'?`T${Math.floor(TB.m/3)+1} ${Y}`:(Y===CURY?`Année ${Y} (janv. → ${MOIS[NOWM].toLowerCase()} en cours)`:`Année ${Y}`);
  const AX={cat:['Catégorie',TCATS,r=>r.cat],com:['Commercial',[...COMS.map(m=>m.nom),'Sans commercial'],r=>comN(r.c)],sect:['Secteur / tournée',SECTL(),r=>sectN(r.c)]}[TB.axe];
  const brk=AX[1].map(k=>{const a=sumRows(rN,r=>AX[2](r)===k),b=sumRows(r1,r=>AX[2](r)===k);return{k,a,b,o:objOf(b)}}).filter(b=>b.a||b.b);
@@ -1534,6 +1535,13 @@ function renderTdb(){
   <div class="kpi"><span>Même période ${Y1}</span><strong>${fe(n1)}</strong><span>${ev>=0?'▲ +':'▼ '}${ev.toFixed(1).replace('.',',')} % vs N-1</span></div>
   <div class="kpi"><span>Reste à faire pour l'objectif</span><strong>${fe(Math.max(0,ob-n))}</strong></div>
  </div>
+ <div class="kp4">
+  <div class="kpi"><span>CA HT commandé</span><strong>${fe(nc)}</strong><span>réalisé + ${fe(enc)} commandés pas encore facturés (${OC.length} commande${OC.length>1?'s':''})</span></div>
+  <div class="kpi"><span>Objectif (sur le commandé)</span><strong>${fe(ob)}</strong><div class="pbar"><i style="width:${Math.min(100,pc)}%;background:${pc>=100?'var(--good)':pc>=90?'var(--warn)':'var(--bad)'}"></i></div><span>${Math.round(pc)} % atteint ${stat(pc)}</span></div>
+  <div class="kpi"><span>Même période ${Y1}</span><strong>${fe(n1)}</strong><span>${evc>=0?'▲ +':'▼ '}${evc.toFixed(1).replace('.',',')} % vs N-1 (commandé)</span></div>
+  <div class="kpi"><span>Reste à faire sur le commandé</span><strong>${fe(Math.max(0,ob-nc))}</strong></div>
+ </div>
+ <p class="note">Commandé = facturé + commandes saisies dans la Gestion sur la période (date de commande) pas encore facturées, HT hors port. ${Y1} : les commandes d'alors sont toutes facturées, le commandé égale le facturé.</p>
  <div class="chartbox"><h3>Chiffre d'affaires mensuel</h3><div class="lg"><span><i style="background:var(--s-n)"></i>${Y}</span><span><i style="background:var(--s-n1)"></i>${Y1}</span><span><i class="tick" style="background:var(--s-obj)"></i>Objectif</span></div>${svg}<p class="note">Cliquez sur un mois pour l'afficher.</p></div>
  <div class="chartbox"><h3>Cumul depuis janvier</h3><div class="lg"><span><i style="background:var(--s-n)"></i>${Y}</span><span><i style="background:var(--s-n1)"></i>${Y1}</span><span><i class="tick" style="background:var(--s-obj)"></i>Objectif (pointillés)</span></div>${svg2}</div>
  <div class="chartbox"><h3>Par ${AX[0].toLowerCase()} — ${lab}</h3><div class="lg"><span><i style="background:var(--s-n)"></i>Réalisé ${Y}</span><span><i class="tick" style="background:var(--s-obj)"></i>Objectif</span><span><i class="tick" style="background:#8a96a3"></i>${Y1}</span></div>${svg3}
