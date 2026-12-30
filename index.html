@@ -1497,7 +1497,8 @@ function renderTdb(){
  const n=sumRows(rN)+enc,n1=sumRows(r1),ob=objOf(n1),p=pct(n,ob),ev=pct(n-n1,n1);
  const lab=TB.per==='mois'?MOIS[TB.m]+' '+Y:TB.per==='trim'?`T${Math.floor(TB.m/3)+1} ${Y}`:(Y===CURY?`Année ${Y} (janv. → ${MOIS[NOWM].toLowerCase()} en cours)`:`Année ${Y}`);
  const AX={cat:['Catégorie',TCATS,r=>r.cat],com:['Commercial',[...COMS.map(m=>m.nom),'Sans commercial'],r=>comN(r.c)],sect:['Secteur / tournée',SECTL(),r=>sectN(r.c)]}[TB.axe];
- const brk=AX[1].map(k=>{const a=sumRows(rN,r=>AX[2](r)===k),b=sumRows(r1,r=>AX[2](r)===k);return{k,a,b,o:objOf(b)}}).filter(b=>b.a||b.b);
+ const encK=k=>CMD?OC.reduce((s,o)=>s+(TB.axe==='cat'?o.l.filter(x=>((A.find(a=>a.ref===x.ref)||{}).gamme||'Port et divers')===k).reduce((t,x)=>t+x.q*x.pu,0):(AX[2]({c:o.cref})===k?totals(o).prod:0)),0):0;
+ const brk=AX[1].map(k=>{const a=sumRows(rN,r=>AX[2](r)===k)+encK(k),b=sumRows(r1,r=>AX[2](r)===k);return{k,a,b,o:objOf(b)}}).filter(b=>b.a||b.b);
  // monthly chart
  const W=760,H=260,pl=56,pb=28,pt=10,bw=(W-pl-10)/12,mx=Math.max(...[...Array(12).keys()].map(m=>Math.max(sumRows(TD[Y][m])+encM(m),objOf(sumRows(TD[Y1][m])))))*1.1;
  const y=v=>pt+(H-pt-pb)*(1-v/mx),ticks=[];for(let t=0;t<=mx;t+=(mx>45000?10000:5000))ticks.push(t);
