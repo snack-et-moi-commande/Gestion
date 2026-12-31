@@ -161,7 +161,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 .tagx{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin-left:6px}
 </style>
 <section id="v-cli" hidden>
-<div class="bar" id="cseg"><button class="chip" aria-pressed="true" data-seg="B2B">Clients pros (B2B)</button><button class="chip" aria-pressed="false" data-seg="B2C">Particuliers (B2C)</button><button class="chip dironly" aria-pressed="false" data-seg="COM">Commerciaux</button><button class="chip dironly" aria-pressed="false" data-seg="FOU">Fournisseurs</button></div><div class="facts" id="cfacts"></div>
+<div class="bar" id="cseg"><button class="chip" aria-pressed="true" data-seg="B2B">Clients pros (B2B)</button><button class="chip dironly" aria-pressed="false" data-seg="B2C">Particuliers (B2C)</button><button class="chip dironly" aria-pressed="false" data-seg="COM">Commerciaux</button><button class="chip dironly" aria-pressed="false" data-seg="FOU">Fournisseurs</button></div><div class="facts" id="cfacts"></div>
 <div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><label id="crl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cr"> En retard de paiement</label></div>
 <p class="note" id="cnote"></p>
 <div id="cbulk"></div>
@@ -568,7 +568,7 @@ const ibanOk=v=>{const x=String(v).replace(/\s+/g,'').toUpperCase();if(!/^[A-Z]{
 function renderCli(){
  if(!C.length){$('clist').innerHTML='<p class="note">Chargement des clients…</p>';return}
  document.querySelectorAll('#cseg .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seg===CSEG));
- $('cbulk').innerHTML='';if((CSEG==='COM'||CSEG==='FOU')&&!isDir())CSEG='B2B';
+ $('cbulk').innerHTML='';if((CSEG==='COM'||CSEG==='FOU'||CSEG==='B2C')&&!isDir())CSEG='B2B';
  if(CSEG==='COM'||CSEG==='FOU'){$('crl').style.display='none';$('cnew').style.display=CSEG==='COM'?'':'none';$('cnew').textContent='+ Nouveau commercial';$('cq').placeholder=CSEG==='COM'?'Chercher un commercial…':'Chercher un fournisseur…';renderOthers();return}
  $('cnew').style.display='';$('cnew').textContent='+ Nouveau client';$('cq').placeholder='Chercher un client, une ville, un contact…';
  const CS=C.filter(c=>c.cat===CSEG);
