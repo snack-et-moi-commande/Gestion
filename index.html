@@ -302,7 +302,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div id="pout"></div>
 </section>
 <section id="v-compta" hidden>
-<div class="bar" id="cpseg"><button class="chip" aria-pressed="true" data-cp="rap">Rapprochement bancaire</button><button class="chip" aria-pressed="false" data-cp="exp">Export comptable</button><button class="chip" aria-pressed="false" data-cp="trt">Remises de traites</button><button class="chip" aria-pressed="false" data-cp="com">Commissions</button></div>
+<div class="bar" id="cpseg"><button class="chip" aria-pressed="true" data-cp="rap">Rapprochement bancaire</button><button class="chip" aria-pressed="false" data-cp="exp">Export comptable</button><button class="chip" aria-pressed="false" data-cp="trt">Remises de traites</button><button class="chip" aria-pressed="false" data-cp="com">Commissions</button><button class="chip" aria-pressed="false" data-cp="ank">Virements Ankorstore</button></div>
 <div id="cp-rap"><h2 style="margin:4px 0 6px">Rapprochement bancaire</h2>
 <p class="note" style="margin:0 0 10px">Collez ici un virement reçu (le texte de l'opération), ou une capture d'écran de l'appli bancaire (Ctrl+V ou bouton). L'outil cherche à quel client et quelle(s) facture(s) il correspond. Vous confirmez, il apprend le libellé du client pour la prochaine fois.</p>
 <div id="cbox" tabindex="0" style="border:2px dashed var(--line);border-radius:10px;padding:10px">
@@ -322,6 +322,13 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div class="bar" style="margin:0"><input id="tmt" type="text" inputmode="decimal" placeholder="Montant, ex. 266,75" aria-label="Montant de la remise" style="flex:0 0 160px;width:160px"><button class="btn pri" id="tfind" type="button">Retrouver la remise</button><label class="btn" style="cursor:pointer">📷 Capture d'écran<input id="timg" type="file" accept="image/*" hidden></label><span class="note" id="tocr"></span></div></div>
 <div class="scroll"><table class="res" id="tres"></table></div>
 <div id="tlcr" style="margin-top:14px"></div>
+</div>
+<div id="s-ank" hidden>
+<h2 style="font-size:22px">Virements Ankorstore</h2>
+<p class="note">Ankorstore règle les factures des magasins à notre place, en regroupant plusieurs factures dans un même virement, moins ses frais. Saisissez le montant reçu et cochez les factures réglées : la différence passe en « frais Ankorstore » et les factures sont soldées.</p>
+<div class="bar"><input id="akmt" type="text" inputmode="decimal" placeholder="Montant reçu, ex. 236,40" aria-label="Montant du virement reçu" style="flex:0 0 190px;width:190px"><input id="akle" type="date" aria-label="Date du virement"><input id="aklib" type="text" placeholder="Référence du virement (facultatif)" aria-label="Référence du virement"><button class="btn pri" id="akval" type="button">✓ Valider le virement</button><span class="ok" id="akmsg" aria-live="polite"></span></div>
+<div class="scroll"><table class="res" id="akres"></table></div>
+<div id="akhist" style="margin-top:14px"></div>
 </div>
 <div id="s-com" hidden>
 <h2 style="font-size:22px">Calcul des commissions</h2>
@@ -1231,7 +1238,7 @@ function traLines(mois){const pad=(v,n)=>String(v??'').slice(0,n).padEnd(n),amt=
 function traDownload(mois){const {txt,chk}=traLines(mois);const b=new Uint8Array(txt.length);for(let i=0;i<txt.length;i++){const k=txt.charCodeAt(i);b[i]=k<256?k:63}
  const u=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download='VENTES '+mois+'.tra';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return chk}
 let CRES=null;
-function renderCompta(){{const sg=$('cpseg');if(sg&&!sg.dataset.on){sg.dataset.on=1;sg.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{sg.querySelectorAll('[data-cp]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cp-rap').hidden=b.dataset.cp!=='rap';$('cp-exp').hidden=b.dataset.cp!=='exp';$('s-trt').hidden=b.dataset.cp!=='trt';$('s-com').hidden=b.dataset.cp!=='com'})}}{const mi=$('tramois');if(mi&&!mi.value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);mi.value=d.toISOString().slice(0,7)}const g=$('trago');if(g&&!g.dataset.on){g.dataset.on=1;g.onclick=()=>{const m=$('tramois').value;if(!m)return;const k=traDownload(m);$('trast').textContent=k.n?`${k.n} pièce(s) · débit ${eur2(k.d)} = crédit ${eur2(k.c)}`:'Aucune facture ni avoir sur ce mois.'}}}const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
+function renderCompta(){{const sg=$('cpseg');if(sg&&!sg.dataset.on){sg.dataset.on=1;sg.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{sg.querySelectorAll('[data-cp]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cp-rap').hidden=b.dataset.cp!=='rap';$('cp-exp').hidden=b.dataset.cp!=='exp';$('s-trt').hidden=b.dataset.cp!=='trt';$('s-com').hidden=b.dataset.cp!=='com';$('s-ank').hidden=b.dataset.cp!=='ank';if(b.dataset.cp==='ank')runAnk()})}}{const mi=$('tramois');if(mi&&!mi.value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);mi.value=d.toISOString().slice(0,7)}const g=$('trago');if(g&&!g.dataset.on){g.dataset.on=1;g.onclick=()=>{const m=$('tramois').value;if(!m)return;const k=traDownload(m);$('trast').textContent=k.n?`${k.n} pièce(s) · débit ${eur2(k.d)} = crédit ${eur2(k.c)}`:'Aucune facture ni avoir sur ce mois.'}}}const h=$('chist');if(!h)return;const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>L.push({c,r})));O.filter(o=>o.paid&&o.paidle).forEach(o=>L.push({c:C.find(x=>x.ref===o.cref)||{nom:o.cnom},r:{no:o.fa,m:totals(o).ttc,le:o.paidle,mode:o.paidmode||'',libelle:o.paidlib||''}}));
  L.sort((a,b)=>dIso(b.r.le||'').localeCompare(dIso(a.r.le||'')));
  h.innerHTML=L.length?`<table style="width:100%;font-size:14px">${L.slice(0,30).map(({c,r})=>`<tr><td>${esc(r.le||'')}</td><td>${esc(cv(c,'nom')||c.nom||'')}</td><td>${esc(r.no)}${r.partiel?' (partiel)':''}</td><td class="num">${eur(+r.m)}</td><td class="note">${esc((r.libelle||'').slice(0,40))}</td></tr>`).join('')}</table>`:'<p class="note">Aucun règlement saisi pour l\'instant.</p>';
  $('cgo').onclick=()=>compAnalyse();$('cclr').onclick=()=>{$('ctx').value='';$('cres').innerHTML='';$('cocr').textContent='';CRES=null};
@@ -1747,6 +1754,29 @@ $('tval').onclick=()=>{const b=$('tval');if(b.dataset.ok!=='1'){b.dataset.ok='1'
   else{const c=x.c,e2=(CE[c.ref]??={});const fac=(cv(c,'encours_lmb_fac')||[]).filter(y=>y.no!==x.f.no);const regl=[...(cv(c,'encours_lmb_regl')||[]),{no:x.f.no,m:+x.f.m,le,mode:'LCR',libelle:'Remise LCR',fac:{...x.f}}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,y)=>s+(+y.m),0).toFixed(2);n++}});
  document.body.dispatchEvent(new Event('change',{bubbles:true}));runTraites();$('tmsg').textContent=`${n} facture${n>1?'s':''} marquée${n>1?'s':''} payée${n>1?'s':''} (remise LCR du ${le}).`};
 $('tgo').onclick=runTraites;$('treg').onchange=runTraites;
+const isAnk=c=>cv(c,'ank')===true||/ankor/i.test(cv(c,'regl2')||'');const akNum=v=>+String(v||'').replace(/[ \u00a0\u202f€]/g,'').replace(',','.')||0;let AKSEL=new Set();
+function ankOpen(){const L=[];O.filter(o=>o.st>=3&&o.fa&&!o.paid&&!o.annul).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};if(o.ank||isAnk(c))L.push({src:'o',o,no:o.fa,m:+totals(o).ttc.toFixed(2),date:o.fdate||o.date,nom:o.cnom||c.nom})});
+ C.forEach(c=>{if(!isAnk(c))return;(cv(c,'encours_lmb_fac')||[]).forEach(f=>L.push({src:'f',c,f,no:f.no,m:+f.m,date:f.date,nom:c.nom}))});return L.sort((a,b)=>String(dIso(a.date)).localeCompare(String(dIso(b.date))))}
+function runAnk(){const ld=$('akle');if(ld&&!ld.value)ld.value=new Date().toISOString().slice(0,10);const L=ankOpen(),rec=akNum($('akmt').value);[...AKSEL].forEach(n=>{if(!L.some(x=>x.no===n))AKSEL.delete(n)});
+ const sel=L.filter(x=>AKSEL.has(x.no)),tot=sel.reduce((s,x)=>s+x.m,0),fr=rec?tot-rec:0;
+ $('akres').innerHTML='<tr><th></th><th>Magasin</th><th>Facture</th><th>Date</th><th class="num">Montant TTC</th></tr>'+(L.length?L.map(x=>`<tr><td><input type="checkbox" data-ak="${esc(x.no)}" ${AKSEL.has(x.no)?'checked':''} aria-label="Réglée par ce virement : ${esc(x.no)}"></td><td>${esc(x.nom||'')}</td><td>${esc(x.no)}</td><td>${esc(x.date||'')}</td><td class="num">${eur(x.m)}</td></tr>`).join(''):'<tr><td colspan="5" class="note">Aucune facture Ankorstore en attente de règlement.</td></tr>')
+  +(sel.length?`<tr class="trtot"><td></td><td colspan="3">${sel.length} facture${sel.length>1?'s':''} cochée${sel.length>1?'s':''}${rec?` · reçu ${eur(rec)} · frais Ankorstore ${eur(fr)} (${tot?(fr/tot*100).toFixed(1).replace('.',','):'0'} %)`:''}</td><td class="num">${eur(tot)}</td></tr>`:'');
+ $('akres').querySelectorAll('[data-ak]').forEach(b=>b.onchange=()=>{b.checked?AKSEL.add(b.dataset.ak):AKSEL.delete(b.dataset.ak);runAnk()});
+ const v=$('akval');v.dataset.ok='';v.textContent='✓ Valider le virement'+(sel.length?` (${sel.length} facture${sel.length>1?'s':''})`:'');
+ const H={};const hk=k=>(H[k]??={le:'',n:0,ttc:0,fr:0});
+ O.filter(o=>o.paidmode==='Virement Ankorstore').forEach(o=>{const h=hk(o.paidlib||'Ankorstore');h.le=o.paidle;h.n++;h.ttc+=totals(o).ttc;h.fr+=+(o.frais_ank||0)});
+ C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>{if(r.mode!=='Virement Ankorstore')return;const h=hk(r.libelle||'Ankorstore');h.le=r.le;h.n++;h.ttc+=+r.m;h.fr+=+(r.frais||0)}));
+ const K=Object.keys(H);$('akhist').innerHTML=K.length?`<h3 style="margin:0 0 6px">Virements Ankorstore enregistrés</h3><div class="scroll"><table class="res"><tr><th>Virement</th><th>Date</th><th class="num">Factures</th><th class="num">TTC soldé</th><th class="num">Frais Ankorstore</th><th class="num">Reçu</th></tr>${K.map(k=>{const h=H[k];return `<tr><td>${esc(k)}</td><td>${esc(h.le||'')}</td><td class="num">${h.n}</td><td class="num">${eur(h.ttc)}</td><td class="num">${eur(h.fr)}</td><td class="num">${eur(h.ttc-h.fr)}</td></tr>`}).join('')}</table></div>`:''}
+$('akmt').oninput=runAnk;
+$('akval').onclick=()=>{const L=ankOpen(),sel=L.filter(x=>AKSEL.has(x.no)),rec=akNum($('akmt').value);if(!sel.length||!rec){$('akmsg').textContent='Saisissez le montant reçu et cochez les factures réglées par ce virement.';return}
+ const tot=sel.reduce((s,x)=>s+x.m,0);if(rec>tot+0.01){$('akmsg').textContent='Le montant reçu dépasse les factures cochées : il en manque.';return}
+ const b=$('akval');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=`Confirmer : ${sel.length} facture${sel.length>1?'s':''} soldée${sel.length>1?'s':''}, ${eur(tot-rec)} de frais`;return}
+ const le=new Date(($('akle').value||new Date().toISOString().slice(0,10))+'T12:00').toLocaleDateString('fr-FR'),lib=`Ankorstore ${le} · ${eur(rec)}`+($('aklib').value.trim()?' · '+$('aklib').value.trim():''),fr=+(tot-rec).toFixed(2);let rest=fr;
+ sel.forEach((x,i)=>{const part=i===sel.length-1?rest:+(fr*x.m/tot).toFixed(2);rest=+(rest-part).toFixed(2);
+  if(x.src==='o'){x.o.paid=true;x.o.paidle=le;x.o.paidmode='Virement Ankorstore';x.o.paidlib=lib;x.o.frais_ank=part}
+  else{const c=x.c,e2=(CE[c.ref]??={});const fac=(cv(c,'encours_lmb_fac')||[]).filter(y=>y.no!==x.f.no);const regl=[...(cv(c,'encours_lmb_regl')||[]),{no:x.f.no,m:+x.f.m,le,mode:'Virement Ankorstore',libelle:lib,frais:part,fac:{...x.f}}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,y)=>s+(+y.m),0).toFixed(2)}});
+ document.body.dispatchEvent(new Event('change',{bubbles:true}));AKSEL.clear();$('akmt').value='';$('aklib').value='';runAnk();$('akmsg').textContent=`Virement enregistré : ${sel.length} facture${sel.length>1?'s':''} soldée${sel.length>1?'s':''}, ${eur(fr)} de frais Ankorstore.`};
+
 $('tcopy').onclick=async()=>{runTraites();try{await navigator.clipboard.writeText(TLAST.map(r=>r.join('\t')).join('\n'));$('tmsg').textContent='Copié : collez dans Excel.'}catch(e){$('tmsg').textContent='Copie refusée par le navigateur.'}};
 $('tbank').onclick=()=>{$('tmsg').textContent='Format du fichier banque à recevoir : la liste est prête, le fichier sera généré dès qu\'on aura le format.'};
 let KLAST=[];
