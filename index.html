@@ -318,6 +318,8 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <h2 style="font-size:22px">Factures par mode de règlement (remise des traites)</h2>
 <p class="note">Bornez les dates de facture et choisissez le mode de règlement. Avec « LCR directe 30 jours non acceptée », la liste donne tout ce qu'il faut pour la remise à la banque : client, facture, échéance, montant TTC et coordonnées bancaires.</p>
 <div class="bar"><input id="tdu" type="date" aria-label="Factures du"><input id="tau" type="date" aria-label="au"><select id="treg" aria-label="Mode de règlement"></select><button class="btn pri" id="tgo" type="button">Afficher</button><button class="btn" id="tcopy" type="button">Copier pour Excel</button><button class="btn" id="tbank" type="button">Générer le fichier banque</button><button class="btn pri dironly" id="tval" type="button">✓ Valider la remise</button><span class="ok" id="tmsg"></span></div>
+<div class="kcard dironly" id="tbox" style="margin:8px 0"><b>Retrouver une remise depuis la banque</b><p class="note" style="margin:4px 0 6px">Collez ici la capture (Ctrl+V) ou le texte de l'opération « Remise d'effets » : je retrouve les traites qui font exactement ce montant, sans borner les dates. Pratique si une remise n'a pas été validée.</p>
+<div class="bar" style="margin:0"><input id="tmt" type="text" inputmode="decimal" placeholder="Montant, ex. 266,75" aria-label="Montant de la remise" style="flex:0 0 160px;width:160px"><button class="btn pri" id="tfind" type="button">Retrouver la remise</button><label class="btn" style="cursor:pointer">📷 Capture d'écran<input id="timg" type="file" accept="image/*" hidden></label><span class="note" id="tocr"></span></div></div>
 <div class="scroll"><table class="res" id="tres"></table></div>
 <div id="tlcr" style="margin-top:14px"></div>
 </div>
@@ -1698,9 +1700,9 @@ let TLAST=[];
 const isoFr=d=>{const [j,m,y]=d.split('/');return `${y}-${m}-${j}`};
 function runTraites(){
  if(!$('treg').options.length){$('treg').innerHTML=REG.slice(1).map(r=>`<option>${esc(r)}</option>`).join('');const t=new Date(),y=t.getFullYear(),m=String(t.getMonth()+1).padStart(2,'0');$('tdu').value=`${y}-${m}-01`;$('tau').value=`${y}-${m}-10`}
- const du=$('tdu').value,au=$('tau').value,rg=$('treg').value;
- const F=O.filter(o=>o.st>=3&&o.fdate&&!o.paid).filter(o=>{const d=isoFr(o.fdate),c=C.find(x=>x.ref===o.cref)||{};return d>=du&&d<=au&&(cv(c,'regl2')||'')===rg});
- const FL2=[];C.forEach(c=>{if((cv(c,'regl2')||'')!==rg)return;(cv(c,'encours_lmb_fac')||[]).forEach(f=>{const d=String(dIso(f.date)||'');const di=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);if(di>=du&&di<=au)FL2.push({c,f})})});
+ const du=$('tdu').value,au=$('tau').value,rg=TONLY?REG[1]:$('treg').value;if(TONLY)$('treg').value=REG[1];const inR=d=>TONLY?true:d>=du&&d<=au,okNo=n=>!TONLY||TONLY.has(n);
+ const F=O.filter(o=>o.st>=3&&o.fdate&&!o.paid&&okNo(o.fa)).filter(o=>{const d=isoFr(o.fdate),c=C.find(x=>x.ref===o.cref)||{};return inR(d)&&(cv(c,'regl2')||'')===rg});
+ const FL2=[];C.forEach(c=>{if((cv(c,'regl2')||'')!==rg)return;(cv(c,'encours_lmb_fac')||[]).forEach(f=>{const d=String(dIso(f.date)||'');const di=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);if(inR(di)&&okNo(f.no))FL2.push({c,f})})});
  TSEL=[...F.map(o=>({src:'o',o,c:C.find(x=>x.ref===o.cref)||{}})),...FL2.map(x=>({src:'lmb',f:x.f,c:x.c}))];
  const lcr=rg===REG[1];
  TLAST=[['Client','Facture','Date facture','Échéance','Montant TTC',...(lcr?['Banque','IBAN','BIC','RIB transmis']:[])]];
@@ -1711,9 +1713,23 @@ function runTraites(){
   TLAST.push([cv(c,'nom')||c.nom,f.no,f.date,f.ech||'',t.toFixed(2).replace('.',','),...(lcr?[cv(c,'banque')||'',ib,cv(c,'bic')||'',rib?'oui':'non']:[])]);
   return `<tr><td>${esc(cv(c,'nom')||c.nom)} <span class="note">(LMB)</span></td><td>${esc(f.no)}</td><td>${esc(f.date)}</td><td>${esc(f.ech||'')}</td><td class="num">${eur(t)}</td>${lcr?`<td>${esc(cv(c,'banque')||'')}</td><td>${esc(ib)}${ib&&!ok?' <span class="low">invalide</span>':''}${!ib?'<span class="low">manquant</span>':''}</td><td>${esc(cv(c,'bic')||'')}</td><td>${rib?'oui':'<span class="low">non</span>'}</td>`:''}</tr>`}).join('');
  $('tres').innerHTML=`<tr>${TLAST[0].map((h,i)=>`<th class="${i===4?'num':''}">${h}</th>`).join('')}</tr>${rows||`<tr><td colspan="${TLAST[0].length}" class="note">Aucune facture sur la période avec ce mode de règlement.</td></tr>`}${TSEL.length?`<tr class="tot"><td colspan="4">Total (${TSEL.length} factures)</td><td class="num">${eur(tot)}</td>${lcr?'<td colspan="4"></td>':''}</tr>`:''}`;
- $('tbank').style.display=lcr?'':'none';$('tval').style.display=lcr&&TSEL.length?'':'none';$('tval').dataset.ok='';$('tval').textContent='✓ Valider la remise';renderLcr();
+ $('tbank').style.display=lcr?'':'none';$('tval').style.display=lcr&&TSEL.length?'':'none';$('tval').dataset.ok='';$('tval').textContent=`✓ Valider la remise (${TSEL.length} factures)`;renderLcr();
 }
-let TSEL=[];
+let TSEL=[],TONLY=null;
+function lcrOpen(){const L=[];O.filter(o=>o.st>=3&&o.fa&&!o.paid).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};if((cv(c,'regl2')||'')===REG[1])L.push({no:o.fa,m:Math.round(totals(o).ttc*100),ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||o.fdate})});
+ C.forEach(c=>{if((cv(c,'regl2')||'')!==REG[1])return;(cv(c,'encours_lmb_fac')||[]).forEach(f=>L.push({no:f.no,m:Math.round(+f.m*100),ech:f.ech||f.date}))});
+ return L.sort((a,b)=>String(dIso(a.ech)).localeCompare(String(dIso(b.ech))))}
+function lcrFind(cents){const L=lcrOpen().filter(x=>x.m>0&&x.m<=cents);const from=new Map([[0,null]]);
+ for(let i=0;i<L.length&&!from.has(cents);i++){const add=[];for(const [v] of from){const w=v+L[i].m;if(w<=cents&&!from.has(w))add.push([w,[v,i]])}add.forEach(([w,p])=>{if(!from.has(w))from.set(w,p)})}
+ if(!from.has(cents))return null;const out=[];let v=cents;while(v){const [pv,i]=from.get(v);out.push(L[i].no);v=pv}return out}
+function lcrGo(txt){const m=String(txt||'').match(/(\d{1,3}(?:[ \u00a0\u202f.]\d{3})*,\d{2})/);if(!m){$('tmsg').textContent='Montant introuvable : tapez-le, ex. 266,75.';return}
+ const cents=Math.round(+m[1].replace(/[ \u00a0\u202f.]/g,'').replace(',','.')*100);$('tmt').value=m[1];const nos=lcrFind(cents);
+ if(!nos){TONLY=null;$('tmsg').textContent=`Aucun groupe de traites ouvertes ne fait exactement ${m[1]} € : la remise est peut-être déjà validée (voir la liste plus bas).`;runTraites();return}
+ TONLY=new Set(nos);runTraites();TONLY=null;$('tmsg').textContent=`Remise retrouvée : ${nos.length} traite${nos.length>1?'s':''} pour ${m[1]} €. Vérifiez puis « Valider la remise ».`}
+$('tfind').onclick=()=>lcrGo($('tmt').value);
+async function lcrOcr(file){$('tocr').textContent='Lecture de la capture…';try{await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const w=await Tesseract.createWorker('fra');const r=await w.recognize(file);await w.terminate();$('tocr').textContent='';lcrGo(r.data.text)}catch(e){$('tocr').textContent='Lecture impossible : tapez le montant.'}}
+$('timg').onchange=e=>{const f=e.target.files[0];if(f)lcrOcr(f);e.target.value=''};
+$('tbox').addEventListener('paste',e=>{e.stopPropagation();const it=[...(e.clipboardData||{}).items||[]].find(x=>x.type.startsWith('image/'));if(it){e.preventDefault();lcrOcr(it.getAsFile())}else{const t=e.clipboardData.getData('text');if(/\d,\d{2}/.test(t)){e.preventDefault();lcrGo(t)}}});
 function renderLcr(){const L=[];C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach((r,i)=>{if(r.mode==='LCR')L.push({c,r,i})}));O.forEach(o=>{if(o.paidmode==='LCR')L.push({o})});
  L.sort((a,b)=>String((b.r||{}).le||(b.o||{}).paidle||'').localeCompare(String((a.r||{}).le||(a.o||{}).paidle||'')));
  $('tlcr').innerHTML=L.length?`<h3 style="margin:0 0 6px">Factures réglées par remise LCR</h3><p class="note" style="margin:0 0 6px">Considérées comme payées dès la remise. Si une traite revient impayée, touchez « Impayé » : la facture repart dans l'encours.</p><table class="res"><tr><th>Client</th><th>Facture</th><th class="num">Montant</th><th>Remise du</th><th></th></tr>${L.slice(0,60).map(x=>x.o?`<tr><td>${esc(x.o.cnom)}</td><td>${esc(x.o.fa)}</td><td class="num">${eur(totals(x.o).ttc)}</td><td>${esc(x.o.paidle||'')}</td><td><button class="btn" type="button" data-imp="o:${esc(x.o.id)}">Impayé</button></td></tr>`:`<tr><td>${esc(cv(x.c,'nom')||x.c.nom)}</td><td>${esc(x.r.no)}</td><td class="num">${eur(x.r.m)}</td><td>${esc(x.r.le||'')}</td><td><button class="btn" type="button" data-imp="l:${esc(x.c.ref)}:${x.i}">Impayé</button></td></tr>`).join('')}</table>`:''}
@@ -1722,7 +1738,7 @@ $('tlcr').addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if
  if(k==='o'){const o=O.find(x=>String(x.id)===a);if(o){o.paid=false;delete o.paidmode;delete o.paidle;o.impaye=new Date().toLocaleDateString('fr-FR')}}
  else{const c=C.find(x=>x.ref===a);const e2=(CE[a]??={});const regl=[...(cv(c,'encours_lmb_regl')||[])];const r=regl.splice(+i,1)[0];if(r){const fac=[...(cv(c,'encours_lmb_fac')||[]),{...(r.fac||{no:r.no,m:r.m}),impaye:new Date().toLocaleDateString('fr-FR')}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,x)=>s+(+x.m),0).toFixed(2)}}
  document.body.dispatchEvent(new Event('change',{bubbles:true}));renderLcr();$('tmsg').textContent='Facture remise dans l\'encours : pensez à relancer le client.'});
-$('tval').onclick=()=>{runTraites();const b=$('tval');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=`Confirmer : ${TSEL.length} factures payées`;return}
+$('tval').onclick=()=>{const b=$('tval');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=`Confirmer : ${TSEL.length} factures payées`;return}
  const le=new Date().toLocaleDateString('fr-FR');let n=0;
  TSEL.forEach(x=>{if(x.src==='o'){if(!x.o.paid){x.o.paid=true;x.o.paidle=le;x.o.paidmode='LCR';x.o.paidlib='Remise LCR';n++}}
   else{const c=x.c,e2=(CE[c.ref]??={});const fac=(cv(c,'encours_lmb_fac')||[]).filter(y=>y.no!==x.f.no);const regl=[...(cv(c,'encours_lmb_regl')||[]),{no:x.f.no,m:+x.f.m,le,mode:'LCR',libelle:'Remise LCR',fac:{...x.f}}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,y)=>s+(+y.m),0).toFixed(2);n++}});
