@@ -108,7 +108,7 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 <header><div class="top"><h1>Snack &amp; Moi</h1><span class="tag">Gestion commerciale</span></div>
 <nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv" class="dironly">Inventaire</button><button role="tab" data-v="compta" class="dironly">Comptabilité</button></nav></header>
 <main>
-<p class="note">Données réelles du référentiel au 19/12/2026 (tarifs LMB, stocks, prix de revient). Les lots du stock sont des exemples. Rien n'est enregistré dans LMB.</p>
+<p class="note">Données réelles du référentiel au 19/12/2026 (tarifs LMB, stocks, prix de revient). Rien n'est enregistré dans LMB.</p>
 
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -354,10 +354,10 @@ const vrac=a=>/vrac/i.test(a.gamme), food=a=>!/PLV/.test(a.gamme);
 const lotNo=(a,d)=>vrac(a)?d.replaceAll('-',''):String((+d.slice(0,4)-2026)*12+ +d.slice(5,7));
 const ddm=d=>{const x=new Date(d+'T12:00');x.setMonth(x.getMonth()+5);return x.toLocaleDateString('fr-FR')};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
-let S={sel:A[0].ref,g:'Tous',shop:{},prod:[]};
+let S={sel:A[0].ref,g:'Tous',shop:{},prod:(window.__PRODL||[])};
 // lots d'exemple pour le stock principal
 const LOTS={};
-A.forEach(a=>{const q=a.stock['Stock principal'];if(!food(a)||q<=0){LOTS[a.ref]=[];return}
+A.forEach(a=>{const q=a.stock['Stock principal'];if(Array.isArray(a.lots)){LOTS[a.ref]=a.lots.map(l=>({...l}));return}if(!food(a)||q<=0){LOTS[a.ref]=[];return}
  if(vrac(a)){const q1=Math.ceil(q/2);LOTS[a.ref]=[{lot:'20261204',d:'2026-12-04',q:q1},{lot:'20261127',d:'2026-11-27',q:q-q1}].filter(l=>l.q>0)}
  else{const q1=Math.round(q*.6);LOTS[a.ref]=[{lot:'12',d:'2026-12-01',q:q1},{lot:'11',d:'2026-11-01',q:q-q1}].filter(l=>l.q>0)}});
 const lotsOf=a=>[...S.prod.filter(p=>p.ref===a.ref).map(p=>({lot:p.lot,d:p.d,q:p.q})),...LOTS[a.ref]];
@@ -1942,6 +1942,16 @@ async function loadAll(){
  coms.forEach(m=>{COMID[m.ref]=m.id;COMREF[m.id]=m.ref});
  window.__COMS=coms.map(m=>({...(m.fiche||{}),ref:m.ref,nom:m.nom,statut:m.statut,taux:String(m.taux??''),mail:m.email||'',tel:m.tel||''}));
  window.__C=clis.map(c=>{const f=c.fiche||{ref:c.ref,nom:c.nom,cat:c.categorie,sect:c.secteur,cp:c.cp,ville:c.ville,pays:'France'};if(!f.com&&c.commercial_id&&COMREF[c.commercial_id])f.com=COMREF[c.commercial_id];return f});
+ /* productions saisies depuis l'inventaire (outil Production) : entrent dans le stock principal, avec leur lot */
+ window.__PRODL=[];try{const D=(await SB.from('atelier_direction').select('value').eq('key','D').single()).data?.value||{};const from=D.stockFrom||'2027-01-01';
+  const [dd,ll]=await Promise.all([SB.from('atelier_prod_days').select('id,date,source').gte('date',from),SB.from('atelier_prod_lines').select('day_id,recette,real_vrac,real_sachets,saisi_le').limit(5000)]);
+  const dm={};(dd.data||[]).forEach(d=>dm[d.id]=d);const F=D.F||[],lm={};window.__A.forEach(a=>{if(a.lmb)lm[a.lmb]=a.ref});
+  const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const rid=n=>{n=nz(n);const tx=/txips/.test(n);for(const[r,k]of[[/eusk|espelette/,'Espelette'],[/brebis/,'Brebis'],[/comt/,'Comté'],[/curry/,'Curry'],[/thym/,'Thym'],[/marrakech/,'Marrakech'],[/tomate/,'Tomate'],[/oignon/,'Oignon'],[/jambon/,'Jambon'],[/choco ?n|chocolat noir|choconoir/,'Chocolat'],[/nature/,'Nature']])if(r.test(n))return(tx?'TX-':'CR-')+k;return null};
+  (ll.data||[]).forEach(l=>{const d=dm[l.day_id];if(!d||!(l.saisi_le||(d.source==='historique'&&(l.real_sachets!=null||l.real_vrac!=null))))return;const id=rid(l.recette);if(!id)return;
+   const L=F.filter(f=>f.rec===id),v=L.find(f=>f.w>=1000),sa=L.filter(f=>f.w<1000&&f.w>30).sort((a,b)=>(b.v28||0)-(a.v28||0))[0];const y=+d.date.slice(0,4),m=+d.date.slice(5,7);
+   if(sa&&lm[sa.lmb]&&l.real_sachets>0)window.__PRODL.push({ref:lm[sa.lmb],lot:String((y-2026)*12+m),d:d.date,q:+l.real_sachets});
+   if(v&&lm[v.lmb]&&l.real_vrac>0)window.__PRODL.push({ref:lm[v.lmb],lot:d.date.replace(/-/g,''),d:d.date,q:+l.real_vrac})})}catch(e){console.warn('productions',e)}
  window.__O=dos.map(x=>x.data);window.__PRS=pros.map(x=>x.data);window.__REG=Object.fromEntries(regs.map(x=>[x.key,x.value]));
  // historique des ventes (lu en arrière-plan)
  window.__FL=all('factures_lmb','no,date_doc,client_ref,client_nom,ht,ttc,etat,ref_ext,lignes','no').then(r=>{IDB.put('fl:'+UID,r);return r}).catch(e=>{console.warn(e);return IDB.get('fl:'+UID)});
