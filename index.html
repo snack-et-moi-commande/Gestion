@@ -392,7 +392,7 @@ function renderList(){
 function renderFiche(open){
  if(S.sel==='__new'){renderNewArt();return}
  const a=A.find(x=>x.ref===S.sel); if(!a||(matchMedia('(max-width:900px)').matches&&!S.open)){$('fiche').innerHTML='';return}
- const m=a.pr!=null&&a.btob?(a.btob-a.pr)/a.btob:null, shop=S.shop[a.ref]??true;
+ const m=a.pr!=null&&a.btob?(a.btob-a.pr)/a.btob:null, shop=a.shop??S.shop[a.ref]??true, surv=a.survente??shop;
  const L=lotsOf(a);
  $('fiche').innerHTML=`<div class="fiche" id="fc" ${open===false?'':''}><button class="close" id="cl">← Liste</button>
 ${imgOf(a)?`<img src="${imgOf(a)}" alt="Photo ${esc(a.lib)}" style="float:right;width:110px;height:110px;object-fit:contain;border-radius:10px;background:#fff;margin:0 0 8px 12px">`:''} <div class="sub">${esc(a.ref)} · ${esc(a.lmb)} (LMB)</div><h2>${esc(a.lib)}</h2><div class="sub">${esc(a.gamme)}</div>
@@ -405,9 +405,10 @@ ${imgOf(a)?`<img src="${imgOf(a)}" alt="Photo ${esc(a.lib)}" style="float:right;
  <h3>Prochaine production</h3>${nextP(a).length?`<table>${nextP(a).map(([d,q])=>`<tr><td>${jour(d)}</td><td class="num">+${q} ${vrac(a)?'kg':'sachets'}</td></tr>`).join('')}</table>`:'<p class="note">Aucune production prévue cette semaine.</p>'}<p class="note">Programme de la semaine transmis par l'outil de production (exemple dans la maquette).</p>
  <h3>Stock par emplacement</h3><table>${LOCS.map(l=>{const v=l==='Stock principal'?princ(a):stockAt(a,l);return `<tr><td>${esc(l)}</td><td class="num ${v<0?'neg':''}">${v}</td></tr>`}).join('')}<tr><td><b>Total</b></td><td class="num"><b>${princ(a)+dep(a)}</b></td></tr></table>
  ${L.length?`<h3>Lots en stock principal</h3><table><tr><th>Lot</th><th>Fabrication</th><th>DDM</th><th class="num">Qté</th></tr>${L.map(l=>`<tr><td>Lot ${esc(l.lot)}</td><td>${new Date(l.d+'T12:00').toLocaleDateString('fr-FR')}</td><td>${ddm(l.d)}</td><td class="num">${l.q}</td></tr>`).join('')}</table><p class="note">Proposition FIFO en préparation : Lot ${esc(L[L.length-1].lot)}.</p>`:''}
- <label class="sw"><input type="checkbox" id="shop" ${shop?'checked':''}> Vendu sur Shopify</label></div>`;
+ <label class="sw"><input type="checkbox" id="shop" ${shop?'checked':''}> Vendu sur Shopify</label>${shop?`<label class="sw"><input type="checkbox" id="surv" ${surv?'checked':''}> Vendre sur le site même si pas en stock</label>`:''}</div>`;
  $('cl').onclick=()=>{S.open=false;$('fiche').innerHTML=''};
- $('shop').onchange=e=>{S.shop[a.ref]=e.target.checked;save()};
+ $('shop').onchange=e=>{S.shop[a.ref]=a.shop=e.target.checked;renderFiche()};
+ if($('surv'))$('surv').onchange=e=>{a.survente=e.target.checked};
 }
 
 const AFIELDS=[['ref','Référence',1],['lib','Libellé',1],['gamme','Gamme',1],['poids','Poids net (g)',1,'n'],['col','Par carton',1,'n'],['tva','TVA (%)',1,'n'],['btob','Tarif BtoB HT',1,'n'],['orig','Tarif origine HT',0,'n'],['dist','Tarif distributeur HT',0,'n'],['pub','Prix public TTC',0,'n'],['ean','EAN',0],['shop','Vendu sur Shopify (oui/non)',0]];
@@ -418,7 +419,7 @@ function artErrors(o){const e=[];AFIELDS.forEach(([k,l,req,t])=>{const v=o[k];if
  if(o.ean&&!eanOk(o.ean))e.push('EAN invalide'); else if(o.ean&&A.some(x=>x.ean===String(o.ean).replace(/\s/g,'')))e.push('EAN déjà utilisé par un autre article');
  if(o.tva!=null&&String(o.tva).trim()!==''&&![5.5,20].includes(num(o.tva)))e.push('TVA : 5,5 ou 20');return e}
 function addArt(o){const st={};LOCS.forEach(l=>st[l]=0);const a={lmb:'nouveau',ref:String(o.ref).trim(),lib:String(o.lib).trim(),gamme:String(o.gamme).trim(),poids:num(o.poids),col:num(o.col),ean:String(o.ean||'').trim(),btob:num(o.btob),orig:num(o.orig),dist:num(o.dist),pub:num(o.pub),tva:num(o.tva)/100,brut:null,mat:null,emb:null,pr:null,stock:st,rec:''};
- A.push(a);LOTS[a.ref]=[];S.shop[a.ref]=!/^n/i.test(String(o.shop||'oui').trim());$('pa').innerHTML='';return a}
+ A.push(a);LOTS[a.ref]=[];S.shop[a.ref]=a.shop=!/^n/i.test(String(o.shop||'oui').trim());a.survente=a.shop;$('pa').innerHTML='';return a}
 let NA={gamme:'Crackers sachet',tva:'5,5',shop:'oui'};
 function renderNewArt(){
  const gam=[...new Set(A.map(a=>a.gamme))], E=artErrors(NA), bad=k=>{const f=AFIELDS.find(x=>x[0]===k);return E.some(e=>e.startsWith(f[1])||(k==='ref'&&/référence/.test(e))||(k==='ean'&&/EAN/.test(e))||(k==='tva'&&/TVA/.test(e)))};
