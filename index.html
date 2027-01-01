@@ -1715,7 +1715,7 @@ function runTraites(){
  $('tres').innerHTML=`<tr>${TLAST[0].map((h,i)=>`<th class="${i===4?'num':''}">${h}</th>`).join('')}</tr>${rows||`<tr><td colspan="${TLAST[0].length}" class="note">Aucune facture sur la période avec ce mode de règlement.</td></tr>`}${TSEL.length?`<tr class="tot"><td colspan="4">Total (${TSEL.length} factures)</td><td class="num">${eur(tot)}</td>${lcr?'<td colspan="4"></td>':''}</tr>`:''}`;
  $('tbank').style.display=lcr?'':'none';$('tval').style.display=lcr&&TSEL.length?'':'none';$('tval').dataset.ok='';$('tval').textContent=`✓ Valider la remise (${TSEL.length} factures)`;renderLcr();
 }
-let TSEL=[],TONLY=null;const isLcr=c=>/LCR|traite|effet/i.test(cv(c,'regl2')||cv(c,'mode_reglement')||'');const regOk=(c,rg)=>rg===REG[1]?isLcr(c):(cv(c,'regl2')||'')===rg;
+let TSEL=[],TONLY=null;const isLcr=c=>/LCR|traite|effet/i.test([cv(c,'regl2'),cv(c,'regl'),cv(c,'mode_reglement'),c.regl].filter(Boolean).join(' '))||(!/virement|ch[eè]que|carte|avance/i.test(cv(c,'regl2')||'')&&ibanOk(String(cv(c,'iban')||'')));const regOk=(c,rg)=>rg===REG[1]?isLcr(c):(cv(c,'regl2')||'')===rg;
 function lcrOpen(){const L=[];O.filter(o=>o.st>=3&&o.fa&&!o.paid).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};if(isLcr(c))L.push({no:o.fa,m:Math.round(totals(o).ttc*100),ech:String(o.ech||'').match(/\d\d\/\d\d\/\d{4}/)?.[0]||o.fdate})});
  C.forEach(c=>{if(!isLcr(c))return;(cv(c,'encours_lmb_fac')||[]).forEach(f=>L.push({no:f.no,m:Math.round(+f.m*100),ech:f.ech||f.date}))});
  return L.sort((a,b)=>String(dIso(a.ech)).localeCompare(String(dIso(b.ech))))}
