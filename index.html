@@ -2017,16 +2017,15 @@ const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);docume
 H?.ready?H.ready(start):start(H?.data??{});
 addEventListener('claude:export',e=>e.detail.setRows('#list',A.map(a=>({Référence:a.ref,Libellé:a.lib,Gamme:a.gamme,'Tarif BtoB HT':a.btob,'Stock total':princ(a)+dep(a)}))));
 /* ===== E-mailing ===== */
-const MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';
-let MLSEG='B2B',MLEX=new Set(),MLBOX=null,MLLIST=[],MLGO=0,MLRANGE=null,MLINIT=false,MLPOLL=null;
-const mlDays=d=>d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null;
+var MLFN,MLSEG,MLEX,MLBOX,MLLIST,MLGO,MLRANGE,MLINIT,MLPOLL;
+function mlDays(d){return d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null}
 function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historique LMB et des documents de la Gestion
  const S={};const lim=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
  const g=r=>S[r]??={last:'',ca:0,tx:false};
  if(HD&&HD.r){HD.r.forEach(([di,ai,ci,q,ca])=>{const d=HD.d[di],a=HD.a[ai],c=HD.c[ci];if(!c)return;const s=g(c[0]);if(d>s.last)s.last=d;if(d>=lim)s.ca+=+ca||0;if(/tx/i.test((a[3]||'')+' '+(a[1]||'')+' '+(a[2]||''))&&q>0)s.tx=true})}
  (O||[]).forEach(o=>{if(!o.cref||o.st<1||o.lmb)return;const d=String(o.date||'').slice(0,10);if(!/^\d{4}-/.test(d))return;const s=g(o.cref);if(d>s.last)s.last=d;const l=o.l||[];if(d>=lim&&o.st>=3)s.ca+=l.reduce((t,x)=>t+(+x.q||0)*(+x.pu||0),0);if(l.some(x=>/tx/i.test((x.ref||'')+' '+(x.lib||x.d||''))))s.tx=true});
  return S}
-const mlMail=c=>{const m=String(cv(c,'mail')||cv(c,'ach_m')||c.mail||'').trim().split(/[;, ]+/)[0];return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?m.toLowerCase():''};
+function mlMail(c){const m=String(cv(c,'mail')||cv(c,'ach_m')||c.mail||'').trim().split(/[;, ]+/)[0];return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?m.toLowerCase():''}
 function mlFilter(){
  const v=id=>($(id)?.value||'').trim(),S=mlStats(),num=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.'));
  const deps=v('mf-dep').split(/[ ,;]+/).filter(Boolean),ville=v('mf-ville').toLowerCase(),q=v('mf-q').toLowerCase(),camin=num(v('mf-ca')),camax=num(v('mf-camax'));
@@ -2101,7 +2100,7 @@ async function mlRun(id){
   mlMsg(`Envoi en cours… encore ${c.reste}. Vous pouvez quitter la page, l'envoi continuera tout seul.`)}
  mlHist()}
 function renderMail(){
- if(!MLINIT){MLINIT=true;mlInit()}
+ if(!MLINIT){MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';MLSEG='B2B';MLEX=new Set();MLBOX=null;MLLIST=[];MLGO=0;MLRANGE=null;MLINIT=true;mlInit()}
  mlFillFilters();mlExpOpts();mlFilter();mlHist();if(!MLBOX&&window.SB)mlLoadBox();
  if(!$('ml-testto').value)$('ml-testto').value=window.__MEMAIL||''}
 function mlInit(){
