@@ -2016,7 +2016,6 @@ const H=window.claude?.hot;H?.snapshot(()=>S);
 const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);document.querySelector(`nav [data-v=${['cli','articles','stat','inv','mail'].includes(h)?h:'cmd'}]`).click()};
 H?.ready?H.ready(start):start(H?.data??{});
 addEventListener('claude:export',e=>e.detail.setRows('#list',A.map(a=>({Référence:a.ref,Libellé:a.lib,Gamme:a.gamme,'Tarif BtoB HT':a.btob,'Stock total':princ(a)+dep(a)}))));
-}
 /* ===== E-mailing ===== */
 const MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';
 let MLSEG='B2B',MLEX=new Set(),MLBOX=null,MLLIST=[],MLGO=0,MLRANGE=null,MLINIT=false,MLPOLL=null;
@@ -2150,7 +2149,9 @@ function mlInit(){
   $('ml-go').disabled=false;mlFilter()};
  $('mlhist').onclick=async e=>{const r=e.target.dataset.mre,s=e.target.dataset.mrs;
   if(r){const{data}=await SB.from('mailing_campagnes').select('objet,html,expediteur,nom_exp').eq('id',r).single();if(!data)return;$('ml-obj').value=data.objet;$('mled').innerHTML=data.html;$('ml-nom').value=data.nom_exp||'Snack & Moi';if([...$('ml-exp').options].some(o=>o.value===data.expediteur))$('ml-exp').value=data.expediteur;mlExpNote();mlMsg('Message repris : modifiez-le si besoin, choisissez les destinataires et envoyez.');$('ml-obj').scrollIntoView({behavior:'smooth',block:'center'})}
-  if(s){await SB.from('mailing_campagnes').update({statut:'en_cours',message:null}).eq('id',s);mlMsg('Reprise de l\'envoi…');mlRun(+s)}}</script>
+  if(s){await SB.from('mailing_campagnes').update({statut:'en_cours',message:null}).eq('id',s);mlMsg('Reprise de l\'envoi…');mlRun(+s)}}}
+
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
