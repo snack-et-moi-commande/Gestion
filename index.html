@@ -790,7 +790,7 @@ function blockers(c){const b=[],reg=cv(c,'regl2')||'À renseigner',der=!!cv(c,'d
  if(!ctP(c,'ach'))b.push('Prénom de l\'acheteur');if(!ctN(c,'ach'))b.push('Nom de l\'acheteur');if(!ctT(c,'ach'))b.push('Téléphone de l\'acheteur');if(!okMail(ctM(c,'ach')))b.push('E-mail de l\'acheteur');
  if(!cv(c,'com'))b.push('Commercial attaché au client');
  RCV.forEach(([t,l])=>{if(!mailsFor(c,t).length)b.push(`Aucun contact (avec e-mail) ne reçoit : ${l}`)});
- if(!siretOk(cv(c,'siret')||''))b.push('SIRET valide');
+ if((cv(c,'pays')||'France')==='France'){if(!siretOk(cv(c,'siret')||''))b.push('SIRET valide')}else if(!String(cv(c,'tva')||'').trim())b.push('N° de TVA / NIF (client étranger)');
  if(!auxOk(auxOf(c)))b.push('Compte auxiliaire (C + 5 caractères)');else if(auxDup(c))b.push('Compte auxiliaire déjà utilisé');
  if(!/@/.test(facMailOf(c)))b.push('E-mail de facturation (les factures partent uniquement par e-mail)');
  if(reg===REG[1]){const ib=String(cv(c,'iban')||'').replace(/\s+/g,'');if(!ibanOk(ib))b.push('IBAN valide');if(!cv(c,'bic'))b.push('BIC');if(!cv(c,'banque'))b.push('Banque')}
