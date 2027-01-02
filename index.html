@@ -106,7 +106,7 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 .note{font-size:13px;color:var(--mut);margin:0 0 14px}
 </style>
 <header><div class="top"><h1>Snack &amp; Moi</h1><span class="tag">Gestion commerciale</span></div>
-<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv" class="dironly">Inventaire</button><button role="tab" data-v="compta" class="dironly">Comptabilité</button></nav></header>
+<nav role="tablist"><button role="tab" data-v="cmd" aria-selected="true">Documents</button><button role="tab" data-v="stat">Statistiques</button><button role="tab" data-v="cli">Contacts</button><button role="tab" data-v="articles">Articles</button><button role="tab" data-v="inv" class="dironly">Inventaire</button><button role="tab" data-v="compta" class="dironly">Comptabilité</button><button role="tab" data-v="mail" class="dironly">E-mailing</button></nav></header>
 <main>
 <p class="note">Données réelles du référentiel au 19/12/2026 (tarifs LMB, stocks, prix de revient). Rien n'est enregistré dans LMB.</p>
 
@@ -337,6 +337,77 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div id="kres"></div>
 </div>
 </section>
+<section id="v-mail" hidden>
+<style>
+#v-mail .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;margin-bottom:10px}
+#v-mail .mg label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut,#666)}
+#v-mail .mg select,#v-mail .mg input{width:100%}
+#v-mail .card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+#v-mail .card h3{margin:0 0 10px;font-size:18px}
+#mled{min-height:240px;border:1px solid var(--line);border-radius:0 0 10px 10px;padding:12px;background:#fff;color:#222;font:15px/1.5 Arial,Helvetica,sans-serif;overflow:auto}
+#mled img{max-width:100%;height:auto}
+#mltb{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:6px;background:var(--bg)}
+#mltb button{min-width:36px;min-height:34px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer;font-size:14px;padding:0 8px}
+#mlrec{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+#mlrec label{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);font-size:14px}
+#mlrec small{color:var(--mut,#777)}
+#mlhist table{width:100%;border-collapse:collapse;font-size:14px}
+#mlhist td,#mlhist th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+</style>
+<h2 style="font-size:24px;margin:4px 0 6px">E-mailing</h2>
+<p class="note" style="margin:0 0 12px">Choisissez les clients avec les filtres, écrivez le message, envoyez-vous un test, puis lancez l'envoi. Chaque client reçoit son propre e-mail (les autres adresses ne sont jamais visibles), avec un lien de désinscription en bas.</p>
+<div id="mlsetup"></div>
+<div class="card"><h3>1. Destinataires</h3>
+<div class="bar" id="mlseg"><button class="chip" type="button" data-ms="B2B" aria-pressed="true">Professionnels</button><button class="chip" type="button" data-ms="B2C" aria-pressed="false">Particuliers</button><button class="chip" type="button" data-ms="ALL" aria-pressed="false">Tous</button></div>
+<div class="mg">
+<label>Commercial<select id="mf-com"><option value="">Tous</option></select></label>
+<label>Tournée<select id="mf-sect"><option value="">Toutes</option></select></label>
+<label>Plateforme<select id="mf-canal"><option value="">Tous les clients</option><option value="direct">Clients directs seulement</option><option value="plat">Ankorstore + Faire</option><option value="Ankorstore">Ankorstore</option><option value="Faire">Faire</option></select></label>
+<label>Tarif<select id="mf-grille"><option value="">Tous</option></select></label>
+<label>Pays<select id="mf-pays"><option value="">Tous</option></select></label>
+<label>Département(s) <input id="mf-dep" type="text" placeholder="ex. 64, 40"></label>
+<label>Ville contient<input id="mf-ville" type="text" placeholder="ex. Bayonne"></label>
+<label>Client ouvert<select id="mf-open"><option value="">Tous</option><option value="o">Ouverts</option><option value="n">Non ouverts</option></select></label>
+<label>Dernier achat<select id="mf-last"><option value="">Peu importe</option><option value="0-3">Moins de 3 mois</option><option value="3-6">Entre 3 et 6 mois</option><option value="6-12">Entre 6 et 12 mois</option><option value="12-">Plus de 12 mois</option><option value="6-">Plus de 6 mois (à relancer)</option><option value="jamais">Jamais commandé</option></select></label>
+<label>Produits achetés<select id="mf-prod"><option value="">Peu importe</option><option value="tx">Achète des Txips</option><option value="notx">N'achète pas de Txips</option></select></label>
+<label>CA HT 12 mois (mini €)<input id="mf-ca" type="text" inputmode="decimal" placeholder="ex. 500"></label>
+<label>CA HT 12 mois (maxi €)<input id="mf-camax" type="text" inputmode="decimal" placeholder="ex. 2000"></label>
+<label>Paiements<select id="mf-ret"><option value="">Peu importe</option><option value="sans">Sans retard</option><option value="ret">En retard seulement</option></select></label>
+<label>Nom, contact, n° client<input id="mf-q" type="text" placeholder="Chercher…"></label>
+</div>
+<div class="bar" style="align-items:center"><strong id="mlcount" aria-live="polite">—</strong><button class="btn" type="button" id="mlshow">Voir la liste</button><button class="btn" type="button" id="mlreset">Effacer les filtres</button></div>
+<p class="note" id="mlexcl" style="margin:0"></p>
+<div id="mlrec" hidden></div>
+</div>
+<div class="card"><h3>2. Message</h3>
+<div class="mg">
+<label>Expéditeur<select id="ml-exp"></select></label>
+<label id="ml-autrel" hidden>Adresse expéditeur<input id="ml-autre" type="email" placeholder="prenom@snack-et-moi.fr"></label>
+<label>Nom affiché<input id="ml-nom" type="text" value="Snack & Moi"></label>
+</div>
+<p class="note" id="ml-expnote" style="margin:-4px 0 10px"></p>
+<label class="note" for="ml-obj" style="display:block">Objet</label>
+<input id="ml-obj" type="text" style="width:100%;margin-bottom:10px" placeholder="ex. Nos nouveautés du printemps">
+<div id="mltb" role="toolbar" aria-label="Mise en forme">
+<button type="button" data-cmd="bold" title="Gras"><b>G</b></button><button type="button" data-cmd="italic" title="Italique"><i>I</i></button><button type="button" data-cmd="underline" title="Souligné"><u>S</u></button>
+<button type="button" data-cmd="formatBlock" data-arg="H2" title="Titre">Titre</button><button type="button" data-cmd="formatBlock" data-arg="P" title="Texte normal">Texte</button>
+<button type="button" data-cmd="insertUnorderedList" title="Liste à puces">• Liste</button>
+<button type="button" data-cmd="justifyCenter" title="Centrer">Centrer</button><button type="button" data-cmd="justifyLeft" title="Aligner à gauche">Gauche</button>
+<button type="button" id="mlblink" title="Insérer un lien">Lien</button><button type="button" id="mlbimg" title="Insérer une image">Image</button><button type="button" id="mlbbtn" title="Insérer un bouton lien">Bouton</button>
+<button type="button" data-var="{societe}" title="Nom du client">+ Nom client</button><button type="button" data-var="{contact}" title="Contact">+ Contact</button>
+<button type="button" data-cmd="removeFormat" title="Enlever la mise en forme">Effacer format</button>
+</div>
+<div id="mled" contenteditable="true" aria-label="Texte de l'e-mail"><p>Bonjour,</p><p><br></p><p>À bientôt,<br>L'équipe Snack &amp; Moi</p></div>
+<div id="mllink" class="bar" hidden style="margin-top:8px"><input id="mllurl" type="url" placeholder="https://…" style="flex:1 1 260px"><input id="mlltxt" type="text" placeholder="Texte du lien (facultatif)" style="flex:1 1 200px"><button class="btn pri" type="button" id="mllok">Insérer</button><button class="btn" type="button" id="mllno">Annuler</button></div>
+<input id="mlfile" type="file" accept="image/*" hidden aria-label="Image à insérer">
+<p class="note" style="margin:6px 0 0">« + Nom client » et « + Contact » sont remplacés par le nom de chaque client. Images : JPG ou PNG, idéalement moins de 1 Mo.</p>
+</div>
+<div class="card"><h3>3. Envoi</h3>
+<div class="bar" style="align-items:center"><input id="ml-testto" type="email" placeholder="Adresse de test" style="flex:0 1 280px"><button class="btn" type="button" id="ml-test">M'envoyer un test</button><button class="btn pri" type="button" id="ml-go">Envoyer</button></div>
+<p class="note" id="ml-msg" aria-live="polite" style="margin:0"></p>
+</div>
+<div class="card"><h3>Campagnes envoyées</h3><div id="mlhist"><p class="note">Chargement…</p></div></div>
+</section>
 <section id="v-inv" class="inv" hidden><div class="bar" id="imode"><button class="chip" data-im="tour" type="button" aria-pressed="true">Inventaire tournant</button><button class="chip" data-im="an" type="button" aria-pressed="false">Inventaire annuel chiffré</button></div><div id="invtr"></div><div id="invan" hidden>
 <div class="invhead"><div><h2 style="font-size:24px">Inventaire chiffré</h2><p class="note" style="margin:4px 0 0">Comptage préparé avec le stock théorique ; on corrige les quantités comptées, la valeur se calcule toute seule.</p></div>
 <div><label for="idate" style="font-weight:600;display:block">Date d'inventaire</label><input id="idate" type="date" style="width:auto"></div></div>
@@ -384,7 +455,7 @@ const $=i=>document.getElementById(i);
 
 // onglets
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
- ['articles','cli','cmd','stat','prod','inv','compta'].forEach(v=>{const e=$('v-'+v);if(e)e.hidden=v!==b.dataset.v});if(b.dataset.v==='compta')renderCompta();$('v-plan').hidden=true;if(b.dataset.v==='prod')showPsub();location.hash=b.dataset.v==='cmd'?'':b.dataset.v;render()});
+ ['articles','cli','cmd','stat','prod','inv','compta','mail'].forEach(v=>{const e=$('v-'+v);if(e)e.hidden=v!==b.dataset.v});if(b.dataset.v==='compta')renderCompta();if(b.dataset.v==='mail')renderMail();$('v-plan').hidden=true;if(b.dataset.v==='prod')showPsub();location.hash=b.dataset.v==='cmd'?'':b.dataset.v;render()});
 
 const NEXTP={'01Euskadi-100 grs':[['2026-12-22',120]],'01Nature-100 grs':[['2026-12-22',120]],'20TX_Euskadi-90 grs':[['2026-12-23',100]],'20TX_Brebis-80 grs':[['2026-12-23',100]],'01Brebis-80 grs':[['2026-12-24',120]],'02Euskadi':[['2026-12-24',16]],'01Thym-100 grs':[['2026-12-24',120]]};
 const jour=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
@@ -1942,10 +2013,144 @@ window.openMods=()=>{if($('v-cmd').hidden)document.querySelector('nav [data-v=cm
 
 function save(){}
 const H=window.claude?.hot;H?.snapshot(()=>S);
-const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);document.querySelector(`nav [data-v=${['cli','articles','stat','inv'].includes(h)?h:'cmd'}]`).click()};
+const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);document.querySelector(`nav [data-v=${['cli','articles','stat','inv','mail'].includes(h)?h:'cmd'}]`).click()};
 H?.ready?H.ready(start):start(H?.data??{});
 addEventListener('claude:export',e=>e.detail.setRows('#list',A.map(a=>({Référence:a.ref,Libellé:a.lib,Gamme:a.gamme,'Tarif BtoB HT':a.btob,'Stock total':princ(a)+dep(a)}))));
-</script>
+}
+/* ===== E-mailing ===== */
+const MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';
+let MLSEG='B2B',MLEX=new Set(),MLBOX=null,MLLIST=[],MLGO=0,MLRANGE=null,MLINIT=false,MLPOLL=null;
+const mlDays=d=>d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null;
+function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historique LMB et des documents de la Gestion
+ const S={};const lim=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
+ const g=r=>S[r]??={last:'',ca:0,tx:false};
+ if(HD&&HD.r){HD.r.forEach(([di,ai,ci,q,ca])=>{const d=HD.d[di],a=HD.a[ai],c=HD.c[ci];if(!c)return;const s=g(c[0]);if(d>s.last)s.last=d;if(d>=lim)s.ca+=+ca||0;if(/tx/i.test((a[3]||'')+' '+(a[1]||'')+' '+(a[2]||''))&&q>0)s.tx=true})}
+ (O||[]).forEach(o=>{if(!o.cref||o.st<1||o.lmb)return;const d=String(o.date||'').slice(0,10);if(!/^\d{4}-/.test(d))return;const s=g(o.cref);if(d>s.last)s.last=d;const l=o.l||[];if(d>=lim&&o.st>=3)s.ca+=l.reduce((t,x)=>t+(+x.q||0)*(+x.pu||0),0);if(l.some(x=>/tx/i.test((x.ref||'')+' '+(x.lib||x.d||''))))s.tx=true});
+ return S}
+const mlMail=c=>{const m=String(cv(c,'mail')||cv(c,'ach_m')||c.mail||'').trim().split(/[;, ]+/)[0];return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?m.toLowerCase():''};
+function mlFilter(){
+ const v=id=>($(id)?.value||'').trim(),S=mlStats(),num=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.'));
+ const deps=v('mf-dep').split(/[ ,;]+/).filter(Boolean),ville=v('mf-ville').toLowerCase(),q=v('mf-q').toLowerCase(),camin=num(v('mf-ca')),camax=num(v('mf-camax'));
+ let sans=0,stop=0,noopt=0;const L=[];
+ C.forEach(c=>{
+  if(MLSEG!=='ALL'&&c.cat!==MLSEG)return;if(c.cat!=='B2B'&&c.cat!=='B2C')return;if(cv(c,'ferme')===true)return;
+  if(v('mf-com')&&cv(c,'com')!==v('mf-com'))return;
+  if(v('mf-sect')&&cv(c,'sect')!==v('mf-sect'))return;
+  const cn=canalOf(c),fc=v('mf-canal');if(fc==='direct'&&cn)return;if(fc==='plat'&&!cn)return;if(fc&&fc!=='direct'&&fc!=='plat'&&cn!==fc)return;
+  if(v('mf-grille')&&cv(c,'grille')!==v('mf-grille'))return;
+  if(v('mf-pays')&&(cv(c,'pays')||'France')!==v('mf-pays'))return;
+  if(deps.length&&!deps.some(d=>String(cv(c,'cp')||'').startsWith(d)))return;
+  if(ville&&!String(cv(c,'ville')||'').toLowerCase().includes(ville))return;
+  if(v('mf-open')==='o'&&!isOpen(c))return;if(v('mf-open')==='n'&&isOpen(c))return;
+  const s=S[c.ref]||{last:'',ca:0,tx:false},dd=mlDays(s.last),fl=v('mf-last');
+  if(fl==='jamais'&&s.last)return;
+  if(fl&&fl!=='jamais'){if(!s.last)return;const[a,b]=fl.split('-');const m=dd/30.44;if(a&&m<+a)return;if(b&&m>=+b)return}
+  if(v('mf-prod')==='tx'&&!s.tx)return;if(v('mf-prod')==='notx'&&s.tx)return;
+  if(!isNaN(camin)&&s.ca<camin)return;if(!isNaN(camax)&&s.ca>camax)return;
+  if(v('mf-ret')){const e=echuOf(c)>0.005;if(v('mf-ret')==='ret'&&!e)return;if(v('mf-ret')==='sans'&&e)return}
+  if(q&&!((cv(c,'nom')||'')+' '+(cv(c,'contact')||'')+' '+c.ref).toLowerCase().includes(q))return;
+  const m=mlMail(c);if(!m){sans++;return}
+  if(cv(c,'nomail')===true){stop++;return}
+  if(c.cat==='B2C'&&!(cv(c,'optin')===true||cv(c,'optin')==='Oui')){noopt++;return}
+  L.push({c,m,s})});
+ const seen=new Set();MLLIST=L.filter(x=>seen.has(x.m)?false:(seen.add(x.m),true));
+ const n=MLLIST.filter(x=>!MLEX.has(x.c.ref)).length;
+ $('mlcount').textContent=`${n} destinataire${n>1?'s':''}`;
+ $('mlexcl').textContent=[sans?`${sans} sans adresse e-mail`:'',stop?`${stop} désinscrit${stop>1?'s':''}`:'',noopt?`${noopt} particulier${noopt>1?'s':''} sans accord RGPD`:'',MLEX.size?`${MLEX.size} décoché${MLEX.size>1?'s':''} à la main`:'',L.length>MLLIST.length?`${L.length-MLLIST.length} adresse${L.length-MLLIST.length>1?'s':''} en double`:''].filter(Boolean).join(' · ')+((sans||stop||noopt)?' : non comptés.':'');
+ $('ml-go').textContent=`Envoyer à ${n} destinataire${n>1?'s':''}`;MLGO=0;
+ if(!$('mlrec').hidden)mlDrawRec()}
+function mlDrawRec(){
+ $('mlrec').innerHTML=MLLIST.slice(0,1500).map(x=>{const d=x.s.last?x.s.last.split('-').reverse().join('/'):'jamais';return `<label><input type="checkbox" data-mr="${esc(x.c.ref)}" ${MLEX.has(x.c.ref)?'':'checked'}><span><b>${esc(cv(x.c,'nom')||'')}</b> <small>${esc(cv(x.c,'ville')||'')} · ${esc(x.m)} · dernier achat ${d}${x.s.ca?` · ${eur(Math.round(x.s.ca))} sur 12 mois`:''}</small></span></label>`}).join('')||'<p class="note" style="padding:8px">Aucun client ne correspond.</p>'}
+function mlOpts(id,vals,first){const e=$(id);if(!e)return;const cur=e.value;e.innerHTML=`<option value="">${first}</option>`+vals.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');e.value=cur}
+function mlFillFilters(){
+ mlOpts('mf-com',COMS.filter(m=>m.nom).map(m=>[m.ref,m.nom]),'Tous');
+ mlOpts('mf-sect',SECTS.map(s=>[s,SLAB[s]||s]),'Toutes');
+ const uniq=k=>[...new Set(C.map(c=>cv(c,k)||(k==='pays'?'France':'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+ mlOpts('mf-grille',uniq('grille').map(x=>[x,x.replace('Tarif ','')]),'Tous');
+ mlOpts('mf-pays',uniq('pays').map(x=>[x,x]),'Tous')}
+function mlExpOpts(){
+ const e=$('ml-exp'),cur=e.value,L=[];const seen=new Set();
+ (MLBOX?.boites||[{email:'commercial@snack-et-moi.fr',nom:'Snack & Moi'}]).forEach(b=>{seen.add(b.email);L.push([b.email,b.nom||'',b.pret])});
+ COMS.forEach(m=>{const a=(m.email||m.mail||'').toLowerCase();if(a&&!seen.has(a)){seen.add(a);L.push([a,m.nom+' · Snack & Moi',false])}});
+ e.innerHTML=L.map(([a,n,p])=>`<option value="${esc(a)}" data-nom="${esc(n)}">${esc(a)}${MLBOX&&!p?' (pas encore activée)':''}</option>`).join('')+'<option value="__autre">Autre adresse…</option>';
+ if(cur&&[...e.options].some(o=>o.value===cur))e.value=cur;mlExpNote()}
+function mlExp(){const v=$('ml-exp').value;return v==='__autre'?($('ml-autre').value||'').trim().toLowerCase():v}
+function mlExpNote(){
+ const v=$('ml-exp').value;$('ml-autrel').hidden=v!=='__autre';
+ const a=mlExp(),b=(MLBOX?.boites||[]).find(x=>x.email===a);
+ $('ml-expnote').textContent=!MLBOX?'':b&&b.pret?'':(MLBOX.defaut_pret?`Cette boîte n'est pas reliée : l'e-mail partira de ${MLBOX.defaut}, et les réponses arriveront sur ${a||'l\'adresse saisie'}.`:'')}
+function mlSetup(){
+ const el=$('mlsetup');if(!MLBOX){el.innerHTML='';return}
+ const todo=(MLBOX.boites||[]).filter(b=>!b.pret);
+ el.innerHTML=!todo.length?'':`<div class="card" style="border-color:#e0a800;background:#fff8e1;color:#222"><h3>Boîtes Gmail à relier</h3><p style="margin:0 0 6px">Pour qu'une boîte puisse envoyer, il faut une seule fois lui créer un <b>mot de passe d'application</b> Google, puis l'enregistrer dans Supabase. Vous le saisissez vous-même, il n'apparaît jamais dans la Gestion.</p><ol style="margin:0 0 6px;padding-left:20px"><li>Connecté à la boîte concernée, ouvrez <b>myaccount.google.com/apppasswords</b> (la validation en 2 étapes doit être activée), nommez-le « Gestion » et copiez le code de 16 lettres.</li><li>Dans Supabase : <b>Edge Functions › Secrets</b>, ajoutez le secret au nom indiqué ci-dessous, avec ce code comme valeur.</li></ol><ul style="margin:0;padding-left:20px">${todo.map(b=>`<li>${esc(b.email)} → secret <code>${esc(b.secret)}</code></li>`).join('')}</ul></div>`}
+async function mlCall(body){const s=(await SB.auth.getSession()).data.session;const r=await fetch(MLFN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s?.access_token||'')},body:JSON.stringify(body)});return r.json()}
+async function mlLoadBox(){try{MLBOX=await mlCall({action:'boites'});if(MLBOX.error)MLBOX=null}catch(e){MLBOX=null}mlExpOpts();mlSetup()}
+function mlHtml(){const d=$('mled').cloneNode(true);d.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));return d.innerHTML.trim()}
+function mlMsg(t,bad){$('ml-msg').innerHTML=t;$('ml-msg').style.color=bad?'#c62828':''}
+async function mlHist(){
+ if(!window.SB)return;const{data,error}=await SB.from('mailing_campagnes').select('id,cree_le,par,expediteur,objet,nb,envoyes,erreurs,statut,message').order('id',{ascending:false}).limit(30);
+ if(error){$('mlhist').innerHTML=`<p class="note">${esc(error.message)}</p>`;return}
+ const ST={prep:'En préparation',en_cours:'Envoi en cours',fini:'Terminée',erreur:'Arrêtée'};
+ $('mlhist').innerHTML=data.length?`<div class="scroll"><table><tr><th>Date</th><th>Objet</th><th>Expéditeur</th><th>Envoyés</th><th>État</th><th></th></tr>${data.map(c=>`<tr><td>${new Date(c.cree_le).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(c.objet)}</td><td>${esc(c.expediteur)}</td><td>${c.envoyes}/${c.nb}${c.erreurs?` <small style="color:#c62828">${c.erreurs} en erreur</small>`:''}</td><td>${ST[c.statut]||esc(c.statut)}${c.message?`<br><small>${esc(c.message)}</small>`:''}</td><td><button class="btn" type="button" data-mre="${c.id}">Réutiliser</button>${c.statut==='erreur'?` <button class="btn" type="button" data-mrs="${c.id}">Reprendre</button>`:''}</td></tr>`).join('')}</table></div>`:'<p class="note">Aucune campagne pour l\'instant.</p>';
+ clearTimeout(MLPOLL);if(data.some(c=>c.statut==='en_cours'))MLPOLL=setTimeout(()=>{if(!$('v-mail').hidden)mlHist()},8000)}
+async function mlRun(id){
+ for(let i=0;i<200;i++){let r;try{r=await mlCall({action:'envoyer',campagne:id})}catch(e){mlMsg('Connexion interrompue : l\'envoi reprendra tout seul dans quelques minutes.');break}
+  const c=(r.campagnes||[])[0];mlHist();
+  if(!c){mlMsg('Envoi terminé.');break}
+  if(c.message){mlMsg(esc(c.message),true);break}
+  if(!c.reste){mlMsg('Envoi terminé ✔');break}
+  mlMsg(`Envoi en cours… encore ${c.reste}. Vous pouvez quitter la page, l'envoi continuera tout seul.`)}
+ mlHist()}
+function renderMail(){
+ if(!MLINIT){MLINIT=true;mlInit()}
+ mlFillFilters();mlExpOpts();mlFilter();mlHist();if(!MLBOX&&window.SB)mlLoadBox();
+ if(!$('ml-testto').value)$('ml-testto').value=window.__MEMAIL||''}
+function mlInit(){
+ $('mlseg').onclick=e=>{const b=e.target.closest('[data-ms]');if(!b)return;MLSEG=b.dataset.ms;document.querySelectorAll('#mlseg .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));mlFilter()};
+ $('v-mail').querySelector('.mg').addEventListener('input',()=>mlFilter());$('v-mail').querySelector('.mg').addEventListener('change',()=>mlFilter());
+ $('mlshow').onclick=()=>{const h=!$('mlrec').hidden;$('mlrec').hidden=h;$('mlshow').textContent=h?'Voir la liste':'Masquer la liste';if(!h)mlDrawRec()};
+ $('mlreset').onclick=()=>{$('v-mail').querySelectorAll('.mg input').forEach(i=>i.value='');$('v-mail').querySelectorAll('.mg select').forEach(s=>s.value='');MLEX.clear();mlFilter()};
+ $('mlrec').onchange=e=>{const r=e.target.dataset.mr;if(!r)return;e.target.checked?MLEX.delete(r):MLEX.add(r);const keep=!$('mlrec').hidden;$('mlrec').hidden=true;mlFilter();$('mlrec').hidden=!keep};
+ $('ml-exp').onchange=()=>{const o=$('ml-exp').selectedOptions[0];if(o&&o.dataset.nom)$('ml-nom').value=o.dataset.nom;mlExpNote()};$('ml-autre').oninput=mlExpNote;
+ const ed=$('mled');const keep=()=>{const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))MLRANGE=s.getRangeAt(0).cloneRange()};
+ ed.addEventListener('keyup',keep);ed.addEventListener('mouseup',keep);ed.addEventListener('blur',keep);
+ const back=()=>{ed.focus();if(MLRANGE){const s=getSelection();s.removeAllRanges();s.addRange(MLRANGE)}};
+ const ins=h=>{back();document.execCommand('insertHTML',false,h);keep()};
+ $('mltb').onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
+ $('mltb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cmd){back();document.execCommand(b.dataset.cmd,false,b.dataset.arg||null);keep()}else if(b.dataset.var)ins(b.dataset.var)};
+ let btnMode=false;
+ $('mlblink').onclick=()=>{btnMode=false;$('mllink').hidden=false;$('mlltxt').value=MLRANGE?String(MLRANGE):'';$('mllurl').focus()};
+ $('mlbbtn').onclick=()=>{btnMode=true;$('mllink').hidden=false;$('mlltxt').value='Commander';$('mllurl').focus()};
+ $('mllno').onclick=()=>{$('mllink').hidden=true};
+ $('mllok').onclick=()=>{let u=$('mllurl').value.trim();if(!u)return;if(!/^(https?:|mailto:)/i.test(u))u=(u.includes('@')&&!u.includes('/')?'mailto:':'https://')+u;const t=$('mlltxt').value.trim()||u;
+  ins(btnMode?`<p style="text-align:center;margin:18px 0"><a href="${esc(u)}" style="background:#c0392b;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;display:inline-block;font-weight:bold">${esc(t)}</a></p><p><br></p>`:`<a href="${esc(u)}">${esc(t)}</a>`);$('mllink').hidden=true;$('mllurl').value=''};
+ $('mlbimg').onclick=()=>$('mlfile').click();
+ $('mlfile').onchange=async()=>{const f=$('mlfile').files[0];$('mlfile').value='';if(!f)return;if(f.size>3e6){mlMsg('Image trop lourde (plus de 3 Mo) : réduisez-la avant.',true);return}
+  mlMsg('Envoi de l\'image…');const nm=Date.now()+'-'+f.name.normalize('NFD').replace(/[^\w.]+/g,'-').toLowerCase();
+  const{error}=await SB.storage.from('mailing').upload(nm,f,{contentType:f.type,upsert:false});if(error){mlMsg('Image non enregistrée : '+esc(error.message),true);return}
+  const u=SB.storage.from('mailing').getPublicUrl(nm).data.publicUrl;ins(`<p><img src="${u}" alt="" style="max-width:100%;height:auto"></p><p><br></p>`);mlMsg('')};
+ $('ml-test').onclick=async()=>{const to=$('ml-testto').value.trim();if(!to){mlMsg('Indiquez une adresse de test.',true);return}if(!$('ml-obj').value.trim()){mlMsg('Écrivez l\'objet.',true);return}
+  const x=MLLIST.find(x=>!MLEX.has(x.c.ref));mlMsg('Envoi du test…');
+  try{const r=await mlCall({action:'test',to,expediteur:mlExp(),nom_exp:$('ml-nom').value,reply_to:null,objet:$('ml-obj').value,html:mlHtml(),vars:x?{societe:cv(x.c,'nom')||'',contact:cv(x.c,'contact')||'',ville:cv(x.c,'ville')||''}:{societe:'Nom du client',contact:'Contact'}});
+   r.ok?mlMsg(`Test envoyé à ${esc(to)} (depuis ${esc(r.via)})${x?`, avec le nom de « ${esc(cv(x.c,'nom'))} » en exemple`:''}.`):mlMsg('Test non envoyé : '+esc(r.error||'erreur'),true)}catch(e){mlMsg('Test non envoyé : '+esc(e.message),true)}};
+ $('ml-go').onclick=async()=>{
+  const L=MLLIST.filter(x=>!MLEX.has(x.c.ref)),obj=$('ml-obj').value.trim(),html=mlHtml(),exp=mlExp();
+  if(!L.length){mlMsg('Aucun destinataire.',true);return}if(!obj){mlMsg('Écrivez l\'objet.',true);return}if(!/@/.test(exp)){mlMsg('Choisissez l\'expéditeur.',true);return}
+  if(!MLGO){MLGO=1;$('ml-go').textContent=`Confirmer l'envoi à ${L.length} destinataire${L.length>1?'s':''}`;mlMsg(`Cliquez encore pour confirmer : « ${esc(obj)} », depuis ${esc(exp)}, à ${L.length} destinataire${L.length>1?'s':''}.`);return}
+  MLGO=0;$('ml-go').disabled=true;mlMsg('Préparation de l\'envoi…');
+  try{
+   const box=(MLBOX?.boites||[]).find(b=>b.email===exp);
+   const{data:c,error}=await SB.from('mailing_campagnes').insert({par:window.__MENOM||'',expediteur:exp,nom_exp:$('ml-nom').value||'Snack & Moi',reply_to:box&&box.pret?null:exp,objet:obj,html,nb:L.length,statut:'prep',filtre:{seg:MLSEG}}).select('id').single();
+   if(error)throw error;
+   const rows=L.map(x=>({campagne_id:c.id,client_ref:x.c.ref,email:x.m,vars:{societe:cv(x.c,'nom')||'',contact:cv(x.c,'contact')||'',ville:cv(x.c,'ville')||''}}));
+   for(let i=0;i<rows.length;i+=400){const{error:e2}=await SB.from('mailing_envois').insert(rows.slice(i,i+400));if(e2)throw e2}
+   await SB.from('mailing_campagnes').update({statut:'en_cours'}).eq('id',c.id);
+   mlHist();mlMsg('Envoi lancé…');await mlRun(c.id)
+  }catch(e){mlMsg('Envoi non lancé : '+esc(e.message||String(e)),true)}
+  $('ml-go').disabled=false;mlFilter()};
+ $('mlhist').onclick=async e=>{const r=e.target.dataset.mre,s=e.target.dataset.mrs;
+  if(r){const{data}=await SB.from('mailing_campagnes').select('objet,html,expediteur,nom_exp').eq('id',r).single();if(!data)return;$('ml-obj').value=data.objet;$('mled').innerHTML=data.html;$('ml-nom').value=data.nom_exp||'Snack & Moi';if([...$('ml-exp').options].some(o=>o.value===data.expediteur))$('ml-exp').value=data.expediteur;mlExpNote();mlMsg('Message repris : modifiez-le si besoin, choisissez les destinataires et envoyez.');$('ml-obj').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(s){await SB.from('mailing_campagnes').update({statut:'en_cours',message:null}).eq('id',s);mlMsg('Reprise de l\'envoi…');mlRun(+s)}}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
