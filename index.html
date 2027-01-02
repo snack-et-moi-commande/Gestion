@@ -162,9 +162,9 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 </style>
 <section id="v-cli" hidden>
 <div class="bar" id="cseg"><button class="chip" aria-pressed="true" data-seg="B2B">Clients pros (B2B)</button><button class="chip dironly" aria-pressed="false" data-seg="B2C">Particuliers (B2C)</button><button class="chip dironly" aria-pressed="false" data-seg="COM">Commerciaux</button><button class="chip dironly" aria-pressed="false" data-seg="FOU">Fournisseurs</button></div><div class="facts" id="cfacts"></div>
-<div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><label id="crl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cr"> En retard de paiement</label><label id="cpl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cplat"> Ankorstore / Faire</label></div>
+<div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><button class="btn" id="cform" type="button">Envoyer la fiche de création</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><label id="crl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cr"> En retard de paiement</label><label id="cpl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cplat"> Ankorstore / Faire</label></div>
 <p class="note" id="cnote"></p>
-<div id="cbulk"></div>
+<div id="cfpanel" hidden class="kpi" style="margin:8px 0 12px"></div><div id="cbulk"></div>
 <div class="grid"><div class="list" id="clist"></div><div id="cfiche"></div></div>
 </section>
 
@@ -673,8 +673,8 @@ function renderCli(){
  if(!C.length){$('clist').innerHTML='<p class="note">Chargement des clients…</p>';return}
  document.querySelectorAll('#cseg .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seg===CSEG));
  $('cbulk').innerHTML='';if((CSEG==='COM'||CSEG==='FOU'||CSEG==='B2C')&&!isDir())CSEG='B2B';
- if(CSEG==='COM'||CSEG==='FOU'){$('crl').style.display='none';$('cnew').style.display=CSEG==='COM'?'':'none';$('cnew').textContent='+ Nouveau commercial';$('cq').placeholder=CSEG==='COM'?'Chercher un commercial…':'Chercher un fournisseur…';renderOthers();return}
- $('cnew').style.display='';$('cnew').textContent='+ Nouveau client';$('cq').placeholder='Chercher un client, une ville, un contact…';
+ if(CSEG==='COM'||CSEG==='FOU'){$('crl').style.display='none';$('cform').style.display='none';$('cnew').style.display=CSEG==='COM'?'':'none';$('cnew').textContent='+ Nouveau commercial';$('cq').placeholder=CSEG==='COM'?'Chercher un commercial…':'Chercher un fournisseur…';renderOthers();return}
+ $('cnew').style.display='';$('cnew').textContent='+ Nouveau client';$('cform').style.display=CSEG==='B2B'?'':'none';$('cq').placeholder='Chercher un client, une ville, un contact…';
  const CS=C.filter(c=>c.cat===CSEG);
  $('crl').style.display=CSEG==='B2B'?'':'none';$('cpl').style.display=CSEG==='B2B'?'':'none';
  $('cfacts').innerHTML='';$('cnote').textContent=CSEG==='B2B'?'':'Particuliers (commandes Shopify, futur magasin) : e-mail et accord pour les e-mailings, promotions et carte de fidélité. Les modifications restent dans cette page.';
@@ -684,7 +684,7 @@ function renderCli(){
  $('cfacts').innerHTML=`<div class="fact"><strong>${n}</strong><span>clients professionnels</span></div><div class="fact"><strong>${orig}</strong><span>au tarif « origine » (2,44 €)</span></div><div class="fact hi"><strong>${nr}</strong><span>sans mode de règlement défini (LMB : « au choix du client »)</span></div><div class="fact"><strong>${C.filter(c=>c.pays==='Espagne').length}</strong><span>clients en Espagne</span></div>`;}
  const q=$('cq').value.toLowerCase(),fr=CSEG==='B2B'&&$('cr').checked,EC={};if(fr)CS.forEach(c=>{EC[c.ref]=echuOf(c)});
  const plf=CSEG==='B2B'&&$('cplat').checked;let L=CS.filter(c=>(!fr||EC[c.ref]>0.005)&&(!plf||canalOf(c))&&(c.nom+' '+c.ville+' '+c.contact+' '+c.cp+' '+c.ref).toLowerCase().includes(q));if(fr)L.sort((a,b)=>EC[b.ref]-EC[a.ref]);
- $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}${canalOf(c)?` <small class="low">${esc(canalOf(c))}</small>`:''}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat!=='B2B'&&c.mail?' · '+esc(c.mail):''}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
+ $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}${canalOf(c)?` <small class="low">${esc(canalOf(c))}</small>`:''}${cv(c,'src')==='Formulaire en ligne'&&!isOpen(c)?' <small class="low" style="color:#c0392b">demande en ligne à valider</small>':''}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat!=='B2B'&&c.mail?' · '+esc(c.mail):''}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
  renderCFiche();
 }
 
@@ -766,6 +766,24 @@ const facRole=c=>{const f=cv(c,'fac')||'cpt';return okMail(ctM(c,f))?f:'ach'};
 const rcv=(c,k,t)=>{const v=cv(c,k+'_r_'+t);if(v!=null)return !!v;if(t==='fac'||t==='rel')return k===facRole(c);return !!RDEF[k][t]};
 const mailsFor=(c,t)=>{const L=[];CROLES.forEach(([k])=>{const m=ctM(c,k);if(rcv(c,k,t)&&okMail(m))L.push(m.toLowerCase())});(cv(c,'ctx')||[]).forEach(x=>{if((x.r||[]).includes(t)&&okMail(x.m))L.push(x.m.toLowerCase())});return [...new Set(L)]};
 const facMailOf=c=>mailsFor(c,'fac')[0]||(()=>{const f=cv(c,'fac')||'cpt';return cv(c,f+'_m')||(f==='ach'?c.mail:'')||cv(c,'fmail')||''})();
+
+const BANKS={AGRI:'Crédit Agricole',BNPA:'BNP Paribas',SOGE:'Société Générale',CCBP:'Banque Populaire',CEPA:"Caisse d'Épargne",CMCI:'CIC',CMBR:'Crédit Mutuel de Bretagne',CRLY:'LCL',PSST:'La Banque Postale',BOUS:'Boursorama',CCOP:'Crédit Coopératif',NORD:'Crédit du Nord',BRED:'BRED',AXAB:'AXA Banque',QNTO:'Qonto',SHIN:'Shine',REVO:'Revolut',TRZO:'Nickel',HSBC:'HSBC',FTNO:'Fortuneo',GPBA:'Hello bank!',CAIX:'CaixaBank',BSAB:'Sabadell',BBVA:'BBVA',KUTX:'Kutxabank'};
+function ribParse(T){T=String(T||'').toUpperCase().replace(/[|]/g,'I');const flat=T.replace(/[\s.\-]/g,'');let iban='';
+ for(const c of flat.match(/[A-Z]{2}\d{2}[A-Z0-9]{11,30}/g)||[]){for(let L=Math.min(c.length,34);L>=15;L--){if(ibanOk(c.slice(0,L))){iban=c.slice(0,L);break}}if(iban)break}
+ if(!iban)for(const c of flat.replace(/O/g,'0').match(/FR\d{2}[A-Z0-9]{23}/g)||[])if(ibanOk(c)){iban=c;break}
+ const bm=T.replace(/\s+/g,' ').match(/\b([A-Z]{4}(FR|ES|BE|IT|LU|CH|DE|MC)[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b/);const bic=bm?bm[1]:'';
+ return{iban:iban?iban.replace(/(.{4})/g,'$1 ').trim():'',bic,banque:BANKS[bic.slice(0,4)]||''}}
+function formLink(){const base=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'ouverture.html';let com='';if(!isDir()){const a=(window.__MEMAIL||'').toLowerCase();const m=COMS.find(m=>(m.email||m.mail||'').toLowerCase()===a);com=m?m.ref:''}else com=$('cfcom')?.value||'';return base+(com?'?c='+com:'')}
+function cfDraw(){const p=$('cfpanel');const url=formLink();
+ const sub='Snack & Moi – ouverture de votre compte professionnel',body=`Bonjour,\n\nMerci pour votre intérêt pour nos crackers et TXIPS.\n\nPour ouvrir votre compte, il vous suffit de remplir ce formulaire en ligne (2 minutes, votre RIB peut être simplement photographié) :\n${url}\n\nDès réception, votre compte est ouvert et nous pouvons prendre votre première commande.\n\nBien cordialement,\n${(window.__MENOM||'')}\nSnack & Moi`;
+ p.innerHTML=`<span>Fiche de création de compte à envoyer au client</span><p class="note" style="margin:4px 0 8px">Le client remplit lui-même sa fiche (société retrouvée par son SIRET, RIB lu sur une photo). À l'envoi, sa fiche est créée ici automatiquement en « compte non ouvert », à vérifier puis ouvrir.</p>
+ ${isDir()?`<label class="note" for="cfcom">Commercial à rattacher</label><select id="cfcom" style="margin-bottom:8px"><option value="">— Aucun —</option>${COMS.filter(m=>m.nom).map(m=>`<option value="${m.ref}">${esc(m.nom)}</option>`).join('')}</select>`:''}
+ <input type="text" readonly value="${esc(url)}" id="cfurl" style="width:100%;font-size:13px" aria-label="Lien du formulaire">
+ <div class="bar" style="margin:8px 0 0"><a class="btn pri" href="mailto:?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}">Écrire au client</a><button class="btn" type="button" id="cfcopy">Copier le lien</button><button class="btn" type="button" id="cfqr">QR code (devant le client)</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Remplir ici avec lui</a><button class="btn" type="button" id="cfclose">Fermer</button></div><div id="cfqrbox" style="margin-top:10px;text-align:center"></div>`;
+ if($('cfcom'))$('cfcom').onchange=()=>{const v=$('cfcom').value;cfDraw();$('cfcom').value=v};
+ $('cfcopy').onclick=async()=>{try{await navigator.clipboard.writeText(formLink());$('cfcopy').textContent='Lien copié ✔'}catch(e){$('cfurl').select()}};
+ $('cfqr').onclick=async()=>{await loadJs('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js');const q=qrcode(0,'M');q.addData(formLink());q.make();$('cfqrbox').innerHTML=q.createSvgTag({cellSize:6,margin:2})+'<p class="note">Le client scanne ce code avec son téléphone.</p>'};
+ $('cfclose').onclick=()=>{p.hidden=true}}
 function blockers(c){const b=[],reg=cv(c,'regl2')||'À renseigner',der=!!cv(c,'derog');
  if(!cv(c,'nom'))b.push('Raison sociale');
  if(!String(cv(c,'adr')??c.adr??'').trim())b.push('Adresse');if(!String(cv(c,'cp')??c.cp??'').trim())b.push('Code postal');if(!String(cv(c,'ville')??c.ville??'').trim())b.push('Ville');
@@ -775,7 +793,7 @@ function blockers(c){const b=[],reg=cv(c,'regl2')||'À renseigner',der=!!cv(c,'d
  if(!siretOk(cv(c,'siret')||''))b.push('SIRET valide');
  if(!auxOk(auxOf(c)))b.push('Compte auxiliaire (C + 5 caractères)');else if(auxDup(c))b.push('Compte auxiliaire déjà utilisé');
  if(!/@/.test(facMailOf(c)))b.push('E-mail de facturation (les factures partent uniquement par e-mail)');
- if(reg===REG[1]){const ib=String(cv(c,'iban')||'').replace(/\s+/g,'');if(!ibanOk(ib))b.push('IBAN valide');if(!cv(c,'bic'))b.push('BIC');if(!cv(c,'banque'))b.push('Banque');if(!cv(c,'rib_photo'))b.push('Photo du RIB')}
+ if(reg===REG[1]){const ib=String(cv(c,'iban')||'').replace(/\s+/g,'');if(!ibanOk(ib))b.push('IBAN valide');if(!cv(c,'bic'))b.push('BIC');if(!cv(c,'banque'))b.push('Banque')}
  else if(!der&&!/^Virement (Ankorstore|Faire)$/.test(reg))b.push(reg==='À renseigner'?'Mode de règlement':`Règlement « ${reg} » : seule la LCR automatique est acceptée, sauf dérogation de la direction`);
  return b}
 function relanceMail(c){const to=facMailOf(c)||cv(c,'ach_m')||c.mail||'';const sub='Snack & Moi – coordonnées bancaires pour l\'ouverture de votre compte';
@@ -822,7 +840,7 @@ function renderCFiche(){
   ${c.cat==='B2B'?`<label class="note" for="cdepot" style="display:block;margin-top:10px">Dépôt-vente (stock confié chez ce client)</label><select id="cdepot" data-ck="depot"><option value="aucun" ${depotOf(c)?'':'selected'}>— Non —</option>${DEP.map(l=>`<option ${depotOf(c)===l?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
  ${c.cat==='B2B'?`<label class="note" for="ccanal" style="display:block;margin-top:10px">Client venu par une plateforme</label><select id="ccanal" data-ck="canal"><option value="" ${canalOf(c)?'':'selected'}>— Non, client direct —</option>${PLATS.map(p=>`<option ${canalOf(c)===p?'selected':''}>${p}</option>`).join('')}</select>${canalOf(c)?`<p class="note" style="margin:4px 0 0">Commande via ${esc(canalOf(c))}, au prix ${esc(canalOf(c))} (plus cher que notre tarif) : à inciter à commander en direct. Pas de commission sur ses commandes ${esc(canalOf(c))}.</p>`:''}`:''}
  <label class="note" for="cr" style="display:block;margin-top:10px">Mode de règlement</label><select id="cr" data-ck="regl2">${opt(REG,reg)}</select>
- ${reg===REG[1]?`<div class="kpi" style="margin-top:6px"><span>Informations bancaires</span>${inp('banque','Banque')}${inp('iban','IBAN')}${inp('bic','BIC')}<div class="bar" style="margin:8px 0 0;align-items:center"><label class="btn" for="cribf" style="cursor:pointer">${cv(c,'rib_photo')?'Remplacer la photo du RIB':'Photo du RIB *'}</label><input id="cribf" type="file" accept="image/*,application/pdf" capture="environment" hidden>${cv(c,'rib_photo')?`<button class="btn" type="button" id="cribv">Voir le RIB</button><span class="note">reçu le ${esc(cv(c,'rib_photo_le')||'')}</span>`:'<span class="low">Photo du RIB manquante</span>'}<span class="note" id="cribm"></span></div>
+ ${reg===REG[1]?`<div class="kpi" style="margin-top:6px"><span>Informations bancaires</span>${inp('banque','Banque')}${inp('iban','IBAN')}${inp('bic','BIC')}<div class="bar" style="margin:8px 0 0;align-items:center"><label class="btn" for="cribf" style="cursor:pointer">📷 Lire un RIB (photo)</label><input id="cribf" type="file" accept="image/*,application/pdf" capture="environment" hidden>${cv(c,'rib_photo')?`<button class="btn" type="button" id="cribv">Voir le RIB</button><span class="note">reçu le ${esc(cv(c,'rib_photo_le')||'')}</span>`:''}<span class="note" id="cribm"></span></div>
   <dl style="margin-top:8px"><dt>Code banque</dt><dd>${fr?ib.slice(4,9):'—'}</dd><dt>Code guichet</dt><dd>${fr?ib.slice(9,14):'—'}</dd><dt>N° de compte</dt><dd>${fr?ib.slice(14,25):'—'}</dd><dt>Clé RIB</dt><dd>${fr?ib.slice(25,27):'—'}</dd></dl>
   <p class="note" style="margin:6px 0 0">${ib?(ibanOk(ib)?'IBAN valide ; code banque, guichet, compte et clé déduits de l\'IBAN.':'<span class="low">IBAN invalide : vérifier la saisie.</span>'):'Visible par la direction et la comptabilité uniquement.'}</p></div>
   <label class="sw"><input type="checkbox" data-ck="rib" ${rib?'checked':''}> RIB transmis à la banque</label>
@@ -847,10 +865,13 @@ function renderCFiche(){
   if(!r.p||!r.n){$('cxmsg').textContent='Prénom et nom obligatoires.';return}if(!okMail(r.m)){$('cxmsg').textContent='E-mail non valide.';return}
   (CE[c.ref]??={}).ctx=[...(cv(c,'ctx')||[]).filter(y=>y.m!==r.m),r];sync();renderCli()};
  $('cfiche').querySelectorAll('[data-ctxr]').forEach(i=>i.onchange=()=>{const[ix,t]=i.dataset.ctxr.split(':');const L=(cv(c,'ctx')||[]).map(x=>({...x,r:[...(x.r||[])]}));const x=L[+ix];if(!x)return;x.r=i.checked?[...new Set([...x.r,t])]:x.r.filter(y=>y!==t);(CE[c.ref]??={}).ctx=L;sync();setTimeout(renderCli,0)});
- if($('cribf'))$('cribf').onchange=async()=>{const f=$('cribf').files[0];if(!f)return;if(!window.SB){$('cribm').textContent='Hors ligne : réessayez avec du réseau.';return}$('cribm').textContent='Envoi…';
+ if($('cribf'))$('cribf').onchange=async()=>{const f=$('cribf').files[0];if(!f)return;const msg=t=>{if($('cribm'))$('cribm').textContent=t};
+  let got=null;if(/^image\//.test(f.type)){try{const T=await imgText(f,msg);got=ribParse(T)}catch(e){}}
+  const e0=(CE[c.ref]??={});if(got){if(got.iban)e0.iban=got.iban;if(got.bic)e0.bic=got.bic;if(got.banque&&!cv(c,'banque'))e0.banque=got.banque}
+  if(!window.SB){sync();renderCli();return}msg('Enregistrement de la photo…');
   const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${c.ref}/${Date.now()}.${ext}`;
   const{error}=await SB.storage.from('rib').upload(path,f,{contentType:f.type||'image/jpeg'});if(error){$('cribm').textContent='Non enregistrée : '+error.message;return}
-  const e=(CE[c.ref]??={});e.rib_photo=path;e.rib_photo_le=new Date().toLocaleDateString('fr-FR');sync();renderCli()};
+  const e=(CE[c.ref]??={});e.rib_photo=path;e.rib_photo_le=new Date().toLocaleDateString('fr-FR');sync();renderCli();setTimeout(()=>{if($('cribm'))$('cribm').textContent=got&&got.iban?'✓ IBAN'+(got.bic?' et BIC':'')+' lus sur la photo : vérifiez-les.':'RIB non lu automatiquement : saisissez l\'IBAN et le BIC.'},50)};
  if($('cribv'))$('cribv').onclick=async()=>{const{data,error}=await SB.storage.from('rib').createSignedUrl(cv(c,'rib_photo'),300);if(error){$('cribm').textContent=error.message;return}window.open(data.signedUrl,'_blank')};
  if(isNew(c)&&!cv(c,'ouvert')){const fac=cv(c,'fac')||'cpt',reg=cv(c,'regl2')||'',der=!!cv(c,'derog');
   const req={nom:v=>!!v,siret:v=>siretOk(v||''),aux:v=>auxOk(v)&&!auxDup(c),adr:v=>!!String(v||'').trim(),cp:v=>!!String(v||'').trim(),ville:v=>!!String(v||'').trim(),ach_p:v=>!!String(v||'').trim(),ach_n:v=>!!String(v||'').trim(),ach_m:v=>okMail(v),ach_mo:v=>!!String(v||'').trim()||!!ctT(c,'ach'),com:v=>!!v};
@@ -867,7 +888,7 @@ $('v-cli').addEventListener('change',e=>{const t=e.target;if(t.dataset.ck){const
 $('cnew').onclick=()=>{if(CSEG==='COM'){const r='COM-'+(COMS.length+1);COMS.push({ref:r,nom:'',statut:'Agent commercial',taux:''});CSEL=r;renderCli();return}const n=C.length+1,ref='C-NOUV'+n;const t=today().split('-').reverse().join('/');C.unshift({ref,cat:CSEG,nom:'',cp:'',ville:'',pays:'France',adr:'',contact:'',tel:'',mail:'',tva:'',grille:CSEG==='B2B'?'Tarif BtoB':'Tarif BtoC',regl:'',ech:CSEG==='B2B'?'30 jours net':'Paiement à la facturation',cree:t,sect:CSEG==='B2B'?'Lundi':''});CE[ref]=CSEG==='B2B'?{regl2:REG[1]}:{};CSEL=ref;COPEN=true;$('cq').value='';renderCli()};
 $('cfiche').addEventListener('change',e=>{const t=e.target;if(t.dataset.mk){const m=COMS.find(x=>x.ref===CSEL);m[t.dataset.mk]=t.value;if(['statut','taux','siret','iban','nom'].includes(t.dataset.mk))setTimeout(renderOthers,0)}});
 $('cseg').onclick=e=>{const b=e.target.closest('[data-seg]');if(!b)return;CSEG=b.dataset.seg;CSEL=null;renderCli()};
-$('cq').oninput=renderCli;$('cr').onchange=renderCli;$('v-cli').addEventListener('click',e=>{const b=e.target.closest('[data-ctxdel]');if(!b)return;const c=C.find(x=>x.ref===CSEL);if(!c)return;const L=[...(cv(c,'ctx')||[])];L.splice(+b.dataset.ctxdel,1);(CE[c.ref]??={}).ctx=L;document.body.dispatchEvent(new Event('change',{bubbles:true}));renderCli()});$('cplat').onchange=renderCli;
+$('cq').oninput=renderCli;$('cr').onchange=renderCli;$('cform').onclick=()=>{const p=$('cfpanel');p.hidden=!p.hidden;if(!p.hidden)cfDraw()};$('v-cli').addEventListener('click',e=>{const b=e.target.closest('[data-ctxdel]');if(!b)return;const c=C.find(x=>x.ref===CSEL);if(!c)return;const L=[...(cv(c,'ctx')||[])];L.splice(+b.dataset.ctxdel,1);(CE[c.ref]??={}).ctx=L;document.body.dispatchEvent(new Event('change',{bubbles:true}));renderCli()});$('cplat').onchange=renderCli;
 Promise.resolve(window.__FL).then(r=>{FL=r||[];if(typeof renderCmd==='function')try{renderCmd()}catch(e){}}).catch(()=>{});Promise.resolve(window.__C).then(d=>{C=d;Promise.resolve(window.__HIST).then(J=>{if(J){buildHist(J);if(!$('v-stat').hidden)showSsub()}}).catch(()=>{});
  // exemple fictif : 1 client d'Antton, 2 de Corentin, 2 factures réglées et 1 en attente
  const KC=['COM-1','COM-2','COM-2'];

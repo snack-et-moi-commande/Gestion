@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snack & Moi — Ouverture de compte professionnel</title>
+<link rel="icon" href="g-icon-192.png">
+<style>
+:root{--ink:#1d2421;--mut:#5d6762;--line:#d9ddd9;--bg:#f4f4f2;--pri:#1f3d34;--acc:#c0392b;--ok:#1e8449}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--pri);color:#fff;padding:22px 18px 26px}header .w{max-width:720px;margin:0 auto;display:flex;gap:14px;align-items:center}
+header img{width:54px;height:54px;border-radius:12px;background:#fff}header h1{margin:0;font-size:22px;line-height:1.2}header p{margin:4px 0 0;opacity:.85;font-size:15px}
+main{max-width:720px;margin:-12px auto 40px;padding:0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:18px}.card>p.n{margin:0 0 10px;color:var(--mut);font-size:14px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}label b{color:var(--acc)}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #7fb39f;border-color:#7fb39f}
+input.bad{border-color:var(--acc);background:#fdf2f1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:1fr 2fr;gap:0 12px}
+@media(max-width:520px){.g2{grid-template-columns:1fr}}
+button{font:inherit;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:#fff;cursor:pointer;min-height:44px}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1 1 220px}
+.res{margin-top:8px}.res button{display:block;width:100%;text-align:left;margin-top:6px}.res small{color:var(--mut)}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin-top:12px}.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
+.msg{font-size:14px;margin-top:6px}.msg.ko{color:var(--acc)}.msg.okk{color:var(--ok)}
+.big{width:100%;font-size:18px;padding:14px}
+#fin{display:none;text-align:center;padding:30px 16px}#fin h2{font-size:22px}
+details summary{cursor:pointer;color:var(--pri);font-weight:600;margin-top:6px}
+</style></head><body>
+<header><div class="w"><img src="g-icon-192.png" alt=""><div><h1>Ouverture de votre compte professionnel</h1><p>Snack &amp; Moi · crackers et TXIPS bio du Pays Basque</p></div></div></header>
+<main>
+<form id="f" novalidate>
+<div class="card"><h2>Votre société</h2><p class="n">Tapez votre SIRET ou le nom de votre société : nous remplissons le reste pour vous.</p>
+<div class="row"><input id="q" type="text" placeholder="SIRET, SIREN ou nom de la société" aria-label="Rechercher votre société" autocomplete="organization"><button type="button" id="qgo">Rechercher</button></div>
+<div class="res" id="qres"></div>
+<label for="nom">Raison sociale <b>*</b></label><input id="nom" required autocomplete="organization">
+<label for="enseigne">Nom du magasin (enseigne), s'il est différent</label><input id="enseigne">
+<div class="g2"><div><label for="siret">SIRET (14 chiffres) <b>*</b></label><input id="siret" inputmode="numeric" required></div><div><label for="tva">N° de TVA intracommunautaire</label><input id="tva"></div></div>
+<label for="forme">Forme juridique</label><input id="forme" placeholder="SARL, SAS, EI…">
+<label for="adr">Adresse de facturation <b>*</b></label><input id="adr" required autocomplete="street-address">
+<div class="g3"><div><label for="cp">Code postal <b>*</b></label><input id="cp" required inputmode="numeric" autocomplete="postal-code"></div><div><label for="ville">Ville <b>*</b></label><input id="ville" required autocomplete="address-level2"></div></div>
+<label for="pays">Pays</label><select id="pays"><option>France</option><option>Espagne</option><option>Belgique</option><option>Italie</option><option>Suisse</option><option>Luxembourg</option><option>Autre</option></select>
+<details id="livd"><summary>Livraison à une autre adresse</summary>
+<label for="liv_nom">Nom du point de livraison</label><input id="liv_nom">
+<label for="liv_adr">Adresse de livraison</label><input id="liv_adr">
+<div class="g3"><div><label for="liv_cp">Code postal</label><input id="liv_cp" inputmode="numeric"></div><div><label for="liv_ville">Ville</label><input id="liv_ville"></div></div>
+<div class="g2"><div><label for="liv_contact">Contact sur place</label><input id="liv_contact"></div><div><label for="liv_tel">Téléphone</label><input id="liv_tel" type="tel"></div></div>
+<label for="liv_hor">Horaires et jours de livraison</label><input id="liv_hor" placeholder="ex. du mardi au samedi, 9 h – 12 h">
+</details></div>
+
+<div class="card"><h2>Votre acheteur</h2><p class="n">La personne qui passe les commandes. Elle reçoit les confirmations de commande et les bons de livraison.</p>
+<div class="g2"><div><label for="ach_p">Prénom <b>*</b></label><input id="ach_p" required autocomplete="given-name"></div><div><label for="ach_n">Nom <b>*</b></label><input id="ach_n" required autocomplete="family-name"></div></div>
+<label for="ach_fn">Fonction</label><input id="ach_fn" placeholder="ex. gérant(e), responsable épicerie">
+<div class="g2"><div><label for="ach_mo">Téléphone <b>*</b></label><input id="ach_mo" type="tel" required autocomplete="tel"></div><div><label for="ach_m">E-mail <b>*</b></label><input id="ach_m" type="email" required autocomplete="email"></div></div>
+</div>
+
+<div class="card"><h2>Votre comptabilité</h2><p class="n">Qui reçoit les factures ? Laissez vide si c'est l'acheteur.</p>
+<div class="g2"><div><label for="cpt_p">Prénom</label><input id="cpt_p"></div><div><label for="cpt_n">Nom</label><input id="cpt_n"></div></div>
+<div class="g2"><div><label for="cpt_t">Téléphone</label><input id="cpt_t" type="tel"></div><div><label for="cpt_m">E-mail pour les factures</label><input id="cpt_m" type="email"></div></div>
+</div>
+
+<div class="card"><h2>Règlement</h2><p class="n">Nos factures sont réglées par LCR directe à 30 jours (prélèvement automatique à l'échéance, sans démarche de votre part).</p>
+<button type="button" id="ribb" class="big">📷 Photographier mon RIB</button><input id="ribf" type="file" accept="image/*" capture="environment" hidden>
+<div class="msg" id="ribm">La photo remplit automatiquement l'IBAN et le BIC ; vérifiez-les avant d'envoyer.</div>
+<label for="titulaire">Titulaire du compte</label><input id="titulaire">
+<label for="iban">IBAN <b>*</b></label><input id="iban" required autocomplete="off" style="font-family:ui-monospace,monospace;letter-spacing:.03em">
+<div class="g2"><div><label for="bic">BIC <b>*</b></label><input id="bic" required style="font-family:ui-monospace,monospace"></div><div><label for="banque">Banque <b>*</b></label><input id="banque" required></div></div>
+<label class="chk"><input type="checkbox" id="lcr_ok"> <span>J'accepte que mes factures Snack &amp; Moi soient réglées par LCR directe à 30 jours, présentée sur ce compte à l'échéance. <b>*</b></span></label>
+</div>
+
+<div class="card"><label for="note" style="margin-top:0">Un message pour nous (facultatif)</label><textarea id="note" rows="3" placeholder="Produits qui vous intéressent, jours de fermeture…"></textarea>
+<label class="chk"><input type="checkbox" id="cgv"> <span>J'atteste que ces informations sont exactes et j'accepte qu'elles soient utilisées par Snack &amp; Moi pour la gestion de mon compte client. <b>*</b></span></label>
+<p class="msg ko" id="err" role="alert"></p>
+<button type="submit" class="pri big" id="go">Envoyer ma demande d'ouverture de compte</button>
+</div>
+</form>
+<div class="card" id="fin"><h2>Merci !</h2><p>Votre demande d'ouverture de compte est bien transmise à Snack &amp; Moi.<br>Nous revenons vers vous très vite pour votre première commande.</p></div>
+<p style="text-align:center;color:var(--mut);font-size:13px">Snack &amp; Moi SAS · 191 chemin d'Ihintzia, 64310 Saint-Pée-sur-Nivelle · contact@snack-et-moi.fr</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{
+const SB=supabase.createClient('https://yyckeyhwawsrlzejsnjo.supabase.co','sb_publishable_kTxVabYb5GTdadDFN59zxA_1qxiBXsg',{auth:{persistSession:false}});
+const $=id=>document.getElementById(id),v=id=>($(id).value||'').trim();
+const P=new URLSearchParams(location.search),COM=/^COM-\d+$/.test(P.get('c')||'')?P.get('c'):'';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tvaOf=s=>{s=String(s).replace(/\D/g,'').slice(0,9);if(s.length!==9)return'';const k=(12+3*(Number(s)%97))%97;return 'FR'+String(k).padStart(2,'0')+s};
+const ibanOk=ib=>{ib=ib.replace(/\s+/g,'').toUpperCase();if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(ib))return false;const r=(ib.slice(4)+ib.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);let m=0;for(const d of r)m=(m*10+ +d)%97;return m===1};
+const fmtIban=ib=>ib.replace(/\s+/g,'').toUpperCase().replace(/(.{4})/g,'$1 ').trim();
+const siretOk=s=>{s=String(s).replace(/\s/g,'');if(!/^\d{14}$/.test(s))return false;let t=0;for(let i=0;i<14;i++){let d=+s[13-i];if(i%2){d*=2;if(d>9)d-=9}t+=d}return t%10===0||s.startsWith('356000000')};
+const BANKS={AGRI:'Crédit Agricole',BNPA:'BNP Paribas',SOGE:'Société Générale',CCBP:'Banque Populaire',BPCE:'BPCE',CEPA:"Caisse d'Épargne",CMCI:'CIC',CMBR:'Crédit Mutuel de Bretagne',CMCIFR:'Crédit Mutuel',CRLY:'LCL',PSST:'La Banque Postale',BOUS:'Boursorama',CCOP:'Crédit Coopératif',NORD:'Crédit du Nord',SMCT:'Société Marseillaise de Crédit',BREDFR:'BRED',BRED:'BRED',AXAB:'AXA Banque',QNTO:'Qonto',SHIN:'Shine',REVO:'Revolut',TRZO:'Nickel',HSBC:'HSBC',FTNO:'Fortuneo',GPBA:'Hello bank!',CCFR:'CCF',BSUD:'Banque de Savoie',CAIX:'CaixaBank',BSAB:'Sabadell',BBVA:'BBVA',KUTX:'Kutxabank',CAHM:'Cajamar'};
+const bankOf=bic=>{bic=String(bic).toUpperCase();return BANKS[bic.slice(0,6)]||BANKS[bic.slice(0,4)]||''};
+
+// recherche société
+async function search(){const q=v('q');if(q.length<3)return;$('qres').innerHTML='<p class="msg">Recherche…</p>';
+ const digits=q.replace(/\s/g,'');try{const j=await fetch('https://recherche-entreprises.api.gouv.fr/search?per_page=6&q='+encodeURIComponent(/^\d{9,14}$/.test(digits)?digits.slice(0,9):q)).then(r=>r.json());
+  let R=(j.results||[]).filter(r=>r.etat_administratif!=='F');
+  if(!R.length){$('qres').innerHTML='<p class="msg">Aucune société trouvée : remplissez les champs à la main.</p>';return}
+  $('qres').innerHTML=R.map((r,i)=>`<button type="button" data-i="${i}"><b>${esc(r.nom_complet)}</b><br><small>${esc(r.siege?.adresse||'')} · SIREN ${esc(r.siren)}</small></button>`).join('');
+  $('qres').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const r=R[+b.dataset.i],s=r.siege||{};
+   let et=s;if(/^\d{14}$/.test(digits)){const m=(r.matching_etablissements||[]).find(x=>x.siret===digits);if(m)et=m}
+   $('nom').value=r.nom_raison_sociale||r.nom_complet||'';$('siret').value=et.siret||s.siret||'';$('tva').value=tvaOf(r.siren);
+   $('forme').value=({'5499':'SARL','5710':'SAS','5720':'SASU','5498':'EURL','1000':'Entreprise individuelle','5599':'SA','6540':'SCI'})[String(r.nature_juridique||'')]||'';
+   const a=[et.numero_voie,et.indice_repetition,et.type_voie,et.libelle_voie].filter(Boolean).join(' ')||String(et.adresse||'').replace(/\s*\d{5}\s.*$/,'');
+   $('adr').value=[et.complement_adresse,a].filter(Boolean).join(' ').trim()||a;$('cp').value=et.code_postal||'';$('ville').value=et.libelle_commune||'';
+   if(et.liste_enseignes?.length&&!v('enseigne'))$('enseigne').value=et.liste_enseignes[0];
+   $('qres').innerHTML=`<p class="msg okk">✓ ${esc(r.nom_complet)} : informations remplies, vérifiez-les ci-dessous.</p>`}}
+ catch(e){$('qres').innerHTML='<p class="msg ko">Recherche impossible pour le moment : remplissez les champs à la main.</p>'}}
+$('qgo').onclick=search;$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
+
+// lecture du RIB
+let ribFile=null;
+function loadJs(u){return new Promise((ok,ko)=>{if([...document.scripts].some(s=>s.src===u))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+$('ribb').onclick=()=>$('ribf').click();
+$('ribf').onchange=async()=>{const f=$('ribf').files[0];if(!f)return;ribFile=f;const m=$('ribm');m.className='msg';m.textContent='Lecture du RIB…';
+ try{await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const r=await Tesseract.recognize(f,'fra',{logger:x=>{if(x.status==='recognizing text')m.textContent='Lecture du RIB… '+Math.round(x.progress*100)+' %'}});
+  const T=r.data.text.toUpperCase().replace(/[|]/g,'I');const flat=T.replace(/[\s.\-]/g,'');
+  let iban='';const cands=flat.match(/[A-Z]{2}\d{2}[A-Z0-9]{11,30}/g)||[];
+  for(const c of cands){for(let L=Math.min(c.length,34);L>=15;L--){const x=c.slice(0,L);if(ibanOk(x)){iban=x;break}}if(iban)break}
+  if(!iban){const fix=flat.replace(/O/g,'0');for(const c of fix.match(/FR\d{2}[A-Z0-9]{23}/g)||[])if(ibanOk(c)){iban=c;break}}
+  const bm=T.replace(/\s+/g,' ').match(/\b([A-Z]{4}(FR|ES|BE|IT|LU|CH|DE|MC)[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b/);
+  if(iban)$('iban').value=fmtIban(iban);if(bm){$('bic').value=bm[1];if(!v('banque'))$('banque').value=bankOf(bm[1])}
+  const tl=(T.match(/TITULAIRE[^\n]*\n?([^\n]+)/)||[])[1];if(tl&&!v('titulaire'))$('titulaire').value=tl.replace(/^[\s:]+/,'').trim().slice(0,80);
+  m.className='msg '+(iban?'okk':'ko');m.textContent=iban?`✓ RIB lu : vérifiez l'IBAN${bm?' et le BIC':', et saisissez le BIC'} ci-dessous.`:"Le RIB n'a pas pu être lu : reprenez la photo bien à plat et nette, ou saisissez l'IBAN à la main."}
+ catch(e){m.className='msg ko';m.textContent="Lecture impossible : saisissez l'IBAN et le BIC à la main."}};
+$('bic').addEventListener('change',()=>{if(!v('banque'))$('banque').value=bankOf(v('bic'))});
+$('iban').addEventListener('blur',()=>{if(v('iban'))$('iban').value=fmtIban(v('iban'))});
+
+// envoi
+$('f').onsubmit=async e=>{e.preventDefault();const err=[];document.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+ const need=(id,ok,lab)=>{if(!ok){$(id).classList.add('bad');err.push(lab)}};
+ need('nom',!!v('nom'),'raison sociale');need('siret',v('pays')!=='France'||siretOk(v('siret')),'SIRET valide');need('adr',!!v('adr'),'adresse');need('cp',!!v('cp'),'code postal');need('ville',!!v('ville'),'ville');
+ need('ach_p',!!v('ach_p'),'prénom');need('ach_n',!!v('ach_n'),'nom');need('ach_mo',v('ach_mo').replace(/\D/g,'').length>=9,'téléphone');need('ach_m',/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v('ach_m')),'e-mail');
+ if(v('cpt_m'))need('cpt_m',/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v('cpt_m')),'e-mail de comptabilité');
+ need('iban',ibanOk(v('iban')),'IBAN valide');need('bic',/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i.test(v('bic')),'BIC');need('banque',!!v('banque'),'banque');
+ if(!$('lcr_ok').checked)err.push('accord pour le règlement par LCR');if(!$('cgv').checked)err.push('attestation en bas du formulaire');
+ if(err.length){$('err').textContent='À compléter : '+err.join(', ')+'.';document.querySelector('.bad')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+ $('err').textContent='';$('go').disabled=true;$('go').textContent='Envoi…';
+ try{let rib='';if(ribFile){const ext=(ribFile.type.split('/')[1]||'jpg').replace(/[^a-z0-9]/g,'');const path=`demandes/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;const{error}=await SB.storage.from('rib').upload(path,ribFile,{contentType:ribFile.type});if(!error)rib=path}
+  const ids=['nom','enseigne','siret','tva','forme','adr','cp','ville','pays','liv_nom','liv_adr','liv_cp','liv_ville','liv_contact','liv_tel','liv_hor','ach_p','ach_n','ach_fn','ach_mo','ach_m','cpt_p','cpt_n','cpt_t','cpt_m','titulaire','iban','bic','banque','note'];
+  const d={};ids.forEach(k=>{const x=v(k);if(x)d[k]=x});d.siret=(d.siret||'').replace(/\s/g,'');d.iban=(d.iban||'').replace(/\s/g,'').toUpperCase();d.bic=(d.bic||'').toUpperCase();
+  if(d.enseigne)d.nom=d.enseigne+' ('+d.nom+')';
+  d.lcr_ok=true;d.rib_photo=rib;d.com=COM;d.source=COM?'commercial':'lien';
+  const{error}=await SB.from('demandes_compte').insert({data:d});if(error)throw error;
+  $('f').style.display='none';$('fin').style.display='block';scrollTo(0,0)}
+ catch(x){$('go').disabled=false;$('go').textContent="Envoyer ma demande d'ouverture de compte";$('err').textContent="L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez, ou écrivez-nous à contact@snack-et-moi.fr."}};
+})();
+</script>
+</body></html>
