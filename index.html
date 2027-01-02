@@ -776,7 +776,7 @@ function blockers(c){const b=[],reg=cv(c,'regl2')||'À renseigner',der=!!cv(c,'d
  if(!auxOk(auxOf(c)))b.push('Compte auxiliaire (C + 5 caractères)');else if(auxDup(c))b.push('Compte auxiliaire déjà utilisé');
  if(!/@/.test(facMailOf(c)))b.push('E-mail de facturation (les factures partent uniquement par e-mail)');
  if(reg===REG[1]){const ib=String(cv(c,'iban')||'').replace(/\s+/g,'');if(!ibanOk(ib))b.push('IBAN valide');if(!cv(c,'bic'))b.push('BIC');if(!cv(c,'banque'))b.push('Banque');if(!cv(c,'rib_photo'))b.push('Photo du RIB')}
- else if(!der)b.push(reg==='À renseigner'?'Mode de règlement':`Règlement « ${reg} » : seule la LCR automatique est acceptée, sauf dérogation de la direction`);
+ else if(!der&&!/^Virement (Ankorstore|Faire)$/.test(reg))b.push(reg==='À renseigner'?'Mode de règlement':`Règlement « ${reg} » : seule la LCR automatique est acceptée, sauf dérogation de la direction`);
  return b}
 function relanceMail(c){const to=facMailOf(c)||cv(c,'ach_m')||c.mail||'';const sub='Snack & Moi – coordonnées bancaires pour l\'ouverture de votre compte';
  const body=`Bonjour,\n\nNous vous remercions pour votre intérêt pour nos produits.\n\nPour ouvrir votre compte client, nous avons besoin de vos coordonnées bancaires (RIB avec IBAN et BIC) : chez Snack & Moi, nos factures sont réglées par LCR directe à 30 jours, sans acceptation.\n\nVous pouvez simplement répondre à ce message en joignant votre RIB. Dès réception, votre compte sera ouvert et votre commande pourra être prise en charge.\n\nBien cordialement,\nSnack & Moi`;
