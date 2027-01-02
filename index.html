@@ -448,6 +448,7 @@ const A=window.__A;
 const IMG={"01Curry-100 grs": "img/A-00126.jpg", "01Euskadi-100 grs": "img/A-00127.jpg", "01Thym-100 grs": "img/A-00128.jpg", "01Marrakech-100 grs": "img/A-00129.jpg", "01Nature-100 grs": "img/A-00130.jpg", "01JambonSecBasque-80 grs": "img/A-00228.jpg", "01TomateHerbeProv-100 grs": "img/A-00226.jpg", "01Comté-80 grs": "img/A-00227.jpg", "01Brebis-80 grs": "img/A-00158.jpg", "01Oignon-100 grs": "img/A-00193.jpg", "04Chocolat_Noir-80grs": "img/A-00199.jpg", "06Mini_Euskadi-30 grs": "img/A-00204.jpg", "06Mini_Nature-30 grs": "img/A-00203.jpg", "06Mini_Brebis-25 grs": "img/A-00202.jpg", "20TX_Oignon-90 grs": "img/A-00233.jpg", "20TX_Jambon-80 grs": "img/A-00236.jpg", "20TX_Nature-20 grs": "img/A-00239.jpg", "20TX_Nature-90 grs": "img/A-00232.jpg", "20TX_Curry-90 grs": "img/A-00234.jpg", "20TX_Euskadi-90 grs": "img/A-00231.jpg", "20TX_Brebis-80 grs": "img/A-00235.jpg", "02Nature": "img/A-00057.jpg", "02Curry": "img/A-00028.jpg", "02Euskadi": "img/A-00033.jpg", "02Thym": "img/A-00038.jpg", "02Marrakech": "img/A-00043.jpg", "02JambonSecBasque": "img/A-00225.jpg", "02Oignon_Crème": "img/A-00222.jpg", "02Tomate_HerbeProv": "img/A-00224.jpg", "02Comté": "img/A-00223.jpg", "02Brebis": "img/A-00157.jpg", "05Chocolat_Noir": "img/A-00105.jpg", "07Boite_Mini_Crackers": "img/A-00206.jpg", "07BoxCrackers_carton_5_étagères": "img/A-00205.jpg", "07BoxTXIPS_carton_5_étagères": "img/A-00237.jpg", "07Meuble_Haut": "img/A-00176.jpg"};
 const imgOf=a=>IMG[a.ref]||'';
 const LOCS=['Stock principal',...[...new Set(A.flatMap(a=>Object.keys(a.stock||{})))].filter(l=>l!=='Stock principal')], DEP=LOCS.slice(1);
+const eu4=v=>v==null?'—':v.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:4,maximumFractionDigits:4});
 const eur=v=>v==null?'—':v.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:Math.abs(v)<1?3:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vrac=a=>/vrac/i.test(a.gamme), food=a=>!/PLV/.test(a.gamme);
@@ -910,14 +911,15 @@ const isMkt=c=>!!c&&(c.ref==='C-00068'||/^marketing\b/i.test(cv(c,'nom')||''));
 /* TXIPS : 2,60 € (tarif BtoB) pour tous les clients « origine », sauf ceux qui les ont toujours eues à 2,44 € (historique LMB) */
 const TX_ORIG=new Set(['C-00004','C-00250','C-00397']);
 const txOrig=c=>{const v=cv(c,'txorig');return v===''||v==null?TX_ORIG.has(c.ref):v===true||v==='oui'};
-const priceFor=(a,c)=>{if(isMkt(c))return 0;const g=cv(c,'grille');if(/TXIPS/.test(a.gamme||'')&&GR[g]==='orig'&&!txOrig(c))return a.btob;if(g==='Tarif BtoC')return a.pub?Math.round(a.pub/1.055*100)/100:a.btob;return a[GR[g]]??a.btob};
+const priceFor=(a,c)=>{if(isMkt(c))return 0;const g=cv(c,'grille');if(/TXIPS/.test(a.gamme||'')&&GR[g]==='orig'&&!txOrig(c))return a.btob;if(g==='Tarif BtoC')return a.pub?a.pub/(1+(a.tva??0.055)):a.btob;return a[GR[g]]??a.btob};
 const SOLD={};
 const isPLV=a=>/PLV/.test(a&&a.gamme||'');
 /* PLV / meubles : prix affiché (valeur du cadeau), offert par défaut */
 const isGros=c=>GR[cv(c,'grille')]==='dist'; /* grossistes : la PLV est facturée, sauf si on coche « offert » */
 const plvOff=(a,r,c,d)=>isPLV(a)&&(d&&d.off&&d.off[r]!=null?!!d.off[r]:!isGros(c));
-const mkLine=(a,r,q,c,d)=>{const pu=priceFor(a,c),off=plvOff(a,r,c,d);return{ref:r,lib:a.lib,q,pu:off?0:pu,val:pu,off,plv:isPLV(a)||undefined,tva:a.tva,step:stepOf(a)}};
-const puCell=x=>x.off?`<s>${eur(x.val||0)}</s>`:eur(x.pu);const totCell=x=>x.off?'<b>Offert</b>':eur(x.q*x.pu);
+const ptFor=(a,c)=>!isMkt(c)&&cv(c,'grille')==='Tarif BtoC'&&a.pub?+a.pub:undefined;
+const mkLine=(a,r,q,c,d)=>{const pu=priceFor(a,c),off=plvOff(a,r,c,d);return{ref:r,lib:a.lib,q,pu:off?0:pu,val:pu,off,plv:isPLV(a)||undefined,tva:a.tva,step:stepOf(a),...(!off&&ptFor(a,c)!=null?{pt:ptFor(a,c)}:{})}};
+const puCell=x=>x.off?`<s>${eur(x.val||0)}</s>`:x.pt!=null?`${eu4(x.pu)}<br><small class="note">${eur(x.pt)} TTC</small>`:eur(x.pu);const totCell=x=>x.off?'<b>Offert</b>':eur(lHT(x));
 const stepOf=a=>/vrac/i.test(a.gamme)||/PLV/.test(a.gamme)?1:(a.col||1);
 const ST=['Commande','Préparation','Livraison','Facture'];
 const PORT_HT=20, TVA_PORT=0.2;
@@ -926,19 +928,27 @@ const PORT_HT=20, TVA_PORT=0.2;
  const exoO=o=>!!o&&isExo(C.find(x=>x.ref===o.cref));
  const EXO_TXT='Exonération de TVA, article 262 ter I du CGI (livraison intracommunautaire)';
 let OEDIT=null,ORET=null,AVNUM=1;
-const avHT=av=>av.l.reduce((s,x)=>s+x.q*x.pu,0)+(av.port||0);
+const avHT=av=>av.l.reduce((s,x)=>s+lHT(x),0)+(av.port||0);
 const avTot=o=>(o.avs||[]).reduce((s,av)=>s+avHT(av)-(av.port||0),0);
 /* Commissions : pas sur la revente d'huile (sans marge, Euskal Vrak) ; dépôts-vente : HT facturé moins la prestation du magasin (30 %) */
 const COM_PREST=0.30;
-const comBase=o=>{const oil=(o.l||[]).filter(x=>/huile/i.test(x.lib||'')).reduce((s,x)=>s+x.q*x.pu,0);const b=totals(o).prod-avTot(o)-oil;const c=C.find(k=>k.ref===o.cref);return depotOf(c)?b*(1-COM_PREST):b};
+const comBase=o=>{const oil=(o.l||[]).filter(x=>/huile/i.test(x.lib||'')).reduce((s,x)=>s+lHT(x),0);const b=totals(o).prod-avTot(o)-oil;const c=C.find(k=>k.ref===o.cref);return depotOf(c)?b*(1-COM_PREST):b};
 const retQ=(o,j)=>(o.avs||[]).reduce((s,av)=>s+(av.l.find(x=>x.j===j)||{q:0}).q,0);
 const isFranco=o=>{const t=totals({l:o.l});return t.prod>=200||t.cart>=7};
 document.addEventListener('change',e=>{const p=e.target.closest&&e.target.closest('[data-noport-p],[data-noport-o]');if(!p)return;
  const pr=p.dataset.noportP?PRS.find(x=>String(x.id)===p.dataset.noportP):O.find(x=>String(x.id)===p.dataset.noportO);if(!pr)return;
  pr.port=p.checked?0:PORT_HT;if(pr.hist)pr.hist.push({at:nowFr(),t:p.checked?'Frais de port retirés':'Frais de port remis'});renderCmd();setTimeout(()=>document.body.dispatchEvent(new Event('change',{bubbles:true})),0)});
 const portFor=l=>{const t=totals({l});return (t.prod>=200||t.cart>=7)?0:PORT_HT};
-const totals=o=>{const ex=exoO(o),prod=o.l.reduce((s,x)=>s+x.q*x.pu,0),port=o.port||0,base={};o.l.forEach(x=>{const r=ex?0:x.tva??0.055;base[r]=(base[r]||0)+x.q*x.pu});if(port)base[ex?0:TVA_PORT]=(base[ex?0:TVA_PORT]||0)+port;
- const tv=Object.entries(base).map(([r,b])=>({r:+r,b,t:Math.round(b*r*100)/100})).sort((a,b)=>a.r-b.r),tva=tv.reduce((s,x)=>s+x.t,0),ht=prod+port;return{prod,port,ht,tva,tv,ttc:ht+tva,cart:o.l.reduce((s,x)=>s+(x.plv?0:x.q/(x.step||1)),0)}};
+/* Tarif public (BtoC) : la ligne part du prix TTC (x.pt) — TTC = q × pt, HT = TTC / (1+TVA) arrondi au centime, TVA = TTC − HT.
+   Tarifs HT (BtoB, origine, distributeur) : HT = q × pu, TVA calculée sur la base HT par taux. */
+const r2=v=>Math.round((+v+(v<0?-1e-9:1e-9))*100)/100;
+function lHT(x){return x.pt!=null?r2(x.q*x.pt/(1+(x.tva??0.055))):x.q*x.pu}
+function lTTC(x){return r2(x.q*x.pt)}
+function taxTab(lines,port,ex){let prod=0;const base={},ptb={},fix={};(lines||[]).forEach(x=>{const r=ex?0:x.tva??0.055,h=lHT(x);prod+=h;base[r]=(base[r]||0)+h;if(x.pt!=null&&!ex){ptb[r]=(ptb[r]||0)+h;fix[r]=(fix[r]||0)+(lTTC(x)-h)}});
+ if(port){const r=ex?0:TVA_PORT;base[r]=(base[r]||0)+port}
+ return{prod,tv:Object.entries(base).map(([r,b])=>{r=+r;return{r,b,t:r2(Math.round((b-(ptb[r]||0))*r*100)/100+(fix[r]||0))}}).sort((a,b)=>a.r-b.r)}}
+const totals=o=>{const ex=exoO(o),port=o.port||0,T=taxTab(o.l,port,ex),prod=T.prod;
+ const tv=T.tv,tva=tv.reduce((s,x)=>s+x.t,0),ht=prod+port;return{prod,port,ht,tva,tv,ttc:ht+tva,cart:o.l.reduce((s,x)=>s+(x.plv?0:x.q/(x.step||1)),0)}};
 document.addEventListener('change',e=>{if(e.target.id==='onosend'){ONOSEND=e.target.checked;renderCmd()}});
 function navBadge(){const n=O.filter(o=>o.st<2).length,b=document.querySelector('nav [data-v="cmd"]');if(!b)return;b.classList.toggle('alert',n>0);b.innerHTML='Documents'+(n?` <span class="nb" aria-label="${n} commande${n>1?'s':''} à préparer">${n}</span>`:'');b.title=n?`${n} commande${n>1?'s':''} à préparer`:''}
 let RCSIG='';
@@ -960,9 +970,9 @@ function renderCmd0(){setTimeout(navBadge,0);
  if(OVIEW===-1){const pr=PRS.find(x=>x.id===OSEL);if(pr){renderProp(p,pr);return}}
  const o=O.find(x=>x.id===OSEL); if(!o){p.innerHTML='';return}
  const c=C.find(x=>x.ref===o.cref)||{};
- if(typeof OVIEW==='string'){const av=o.avs[+OVIEW.slice(2)],ht=avHT(av),tb={};const ex=exoO(o);av.l.forEach(x=>{const r=ex?0:x.tva??0.055;tb[r]=(tb[r]||0)+x.q*x.pu});if(av.port)tb[ex?0:TVA_PORT]=(tb[ex?0:TVA_PORT]||0)+av.port;const tv=Object.entries(tb).map(([r,b])=>({r:+r,b,t:Math.round(b*r*100)/100})),tva=tv.reduce((s,x)=>s+x.t,0);
+ if(typeof OVIEW==='string'){const av=o.avs[+OVIEW.slice(2)],ht=avHT(av);const ex=exoO(o);const tv=taxTab(av.l,av.port||0,ex).tv,tva=tv.reduce((s,x)=>s+x.t,0);
   p.innerHTML=`<div class="fiche"><button class="close" id="ocl">← Liste</button><div class="doc"><div class="hd"><div><h3>Facture d'avoir</h3>${esc(av.no)} · ${esc(av.date)}<br><small>Sur facture ${esc(o.fa)} · BL ${esc(o.bl)}</small></div><div>${(()=>{const B=billTo(o,c);return `<b>${esc(B.nom)}</b><br>${esc(B.adr)}<br>${esc(B.cp)} ${esc(B.ville)}`})()}</div></div>
-  <table><tr><th>Article retourné</th><th>Lot</th><th class="num">Qté</th><th class="num">PU HT</th><th class="num">Total HT</th></tr>${av.l.map(x=>`<tr><td>${esc(x.lib)}</td><td>Lot ${esc(x.lot||'—')}</td><td class="num">${x.q}</td><td class="num">${eur(x.pu)}</td><td class="num">− ${eur(x.q*x.pu)}</td></tr>`).join('')}${av.port?`<tr><td>Frais de port et d'emballage</td><td></td><td></td><td></td><td class="num">− ${eur(av.port)}</td></tr>`:''}</table>
+  <table><tr><th>Article retourné</th><th>Lot</th><th class="num">Qté</th><th class="num">PU HT</th><th class="num">Total HT</th></tr>${av.l.map(x=>`<tr><td>${esc(x.lib)}</td><td>Lot ${esc(x.lot||'—')}</td><td class="num">${x.q}</td><td class="num">${x.pt!=null?eu4(x.pu):eur(x.pu)}</td><td class="num">− ${eur(lHT(x))}</td></tr>`).join('')}${av.port?`<tr><td>Frais de port et d'emballage</td><td></td><td></td><td></td><td class="num">− ${eur(av.port)}</td></tr>`:''}</table>
   <div class="tots"><div><span>Total HT</span><b>− ${eur(ht)}</b></div>${tv.map(x=>`<div><span>${x.r?`TVA ${(x.r*100).toLocaleString('fr-FR')} % sur ${eur(x.b)}`:`TVA 0 % (exonération intracommunautaire) sur ${eur(x.b)}`}</span><span>− ${eur(x.t)}</span></div>`).join('')}<div><span>Total TTC</span><b>− ${eur(ht+tva)}</b></div></div>
   <p class="note">Motif : ${esc(av.motif)} · ${av.restock?'marchandise remise en stock':'marchandise non remise en stock (détruite)'}<br>À déduire du règlement de la facture ${esc(o.fa)}, ou à rembourser.</p></div>${modBar(o,OVIEW)}</div>`;bindModBar(o,OVIEW);
   $('ocl').onclick=()=>{OSEL=null;renderCmd()};return}
@@ -975,7 +985,7 @@ function renderCmd0(){setTimeout(navBadge,0);
   $('ocl').onclick=()=>{OEDIT=null;OSEL=null;renderCmd()};$('ecancel').onclick=()=>{OEDIT=null;renderCmd()};
   p.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const x=E[+b.dataset.eq];x.q=Math.max(0,x.q+ +b.dataset.d*(x.step||1));renderCmd()});
   p.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>{E.splice(+b.dataset.edel,1);renderCmd()});
-  $('eadd').onchange=e=>{const a=A.find(x=>x.ref===e.target.value);if(!a)return;const L=lotsOf(a);E.push({ref:a.ref,lib:a.lib,q:stepOf(a),pu:priceFor(a,c),tva:a.tva,step:stepOf(a),lot:o.st>=1&&L.length?L[L.length-1].lot:''});renderCmd()};
+  $('eadd').onchange=e=>{const a=A.find(x=>x.ref===e.target.value);if(!a)return;const L=lotsOf(a);E.push({ref:a.ref,lib:a.lib,q:stepOf(a),pu:priceFor(a,c),...(ptFor(a,c)!=null?{pt:ptFor(a,c)}:{}),tva:a.tva,step:stepOf(a),lot:o.st>=1&&L.length?L[L.length-1].lot:''});renderCmd()};
   $('esave').onclick=()=>{const nl=E.filter(x=>x.q>0);if(!nl.length)return;
    if(o.st>=2){const old={},nw={};o.l.forEach(x=>old[x.ref]=(old[x.ref]||0)+x.q);nl.forEach(x=>nw[x.ref]=(nw[x.ref]||0)+x.q);new Set([...Object.keys(old),...Object.keys(nw)]).forEach(r=>{SOLD[r]=(SOLD[r]||0)+(nw[r]||0)-(old[r]||0)})}
    o.l=nl;o.port=portFor(nl);o.modif=new Date().toLocaleDateString('fr-FR');OEDIT=null;render()};
@@ -1204,7 +1214,7 @@ const frIso=s=>{const m=String(s).match(/(\d\d)\/(\d\d)\/(\d{4})/);return m?m[3]
 function habitOf(c){const H=[...((typeof HO!=='undefined'&&HO&&HO[c.ref])||[]),...O.filter(o=>o.cref===c.ref&&!o.ex).map(o=>({date:o.date,l:o.l}))];return H.sort((a,b)=>frIso(b.date).localeCompare(frIso(a.date)))}
 const PRMODE={ok:'réponse « OK » par e-mail',bouton:'bouton « Valider ma commande »',tel:'téléphone ou magasin'};
 function propBadge(pr){return pr.st==='validée'?`<span class="pend g">✓ Validée (${esc(PRMODE[pr.mode]||'')})</span>`:pr.st==='refusée'?'<span class="pend n">Sans suite</span>':pr.st==='envoyée'?`<span class="pend p">● Envoyée, en attente du client</span>`:'<span class="pend">● À envoyer</span>'}
-function propText(pr,c){const L=pr.l.map(x=>x.off?`- ${x.lib} : ${x.q} × ${eur(x.val||0)} HT — offert`:`- ${x.lib} : ${x.q} × ${eur(x.pu)} HT = ${eur(x.q*x.pu)} HT`).join('\n'),t=totals(pr);
+function propText(pr,c){const L=pr.l.map(x=>x.off?`- ${x.lib} : ${x.q} × ${eur(x.val||0)} HT — offert`:`- ${x.lib} : ${x.q} × ${x.pt!=null?eur(x.pt)+' TTC':eur(x.pu)+' HT'} = ${eur(lHT(x))} HT`).join('\n'),t=totals(pr);
  return{to:cv(c,'ach_m')||cv(c,'mail')||c.mail||'',subject:`Proposition de commande Snack & Moi ${pr.no}`,body:`Bonjour,\n\nJe viens de passer au magasin et voici ma proposition de réassort :\n\n${L}\n\nTotal HT : ${eur(t.ht)}${pr.port?` (dont frais de port et d'emballage ${eur(pr.port)} HT)`:''}\n\nPour la valider, répondez simplement « OK » à ce message, avec votre numéro de commande si vous en utilisez un.\n\nBien à vous,\nLe commercial Snack & Moi`}}
 const mailsOf=c=>[['Acheteur',cv(c,'ach_m')],['Comptabilité',cv(c,'cpt_m')],['Direction',cv(c,'dir_m')],['E-mail de la fiche',cv(c,'mail')||c.mail]].filter(x=>x[1]&&/@/.test(x[1])).filter((x,i,a)=>a.findIndex(y=>y[1].toLowerCase()===x[1].toLowerCase())===i);
 async function propShare(pr,c){const m=propText(pr,c);const to=(pr.to||[]).join(',');
@@ -1363,8 +1373,8 @@ function traLines(mois){const pad=(v,n)=>String(v??'').slice(0,n).padEnd(n),amt=
  const row=(d,nat,cpt,aux,ref,lib,s,m)=>('VT '+dj(d)+nat+pad(cpt,17)+pad(aux?'X'+aux:'',18)+pad(ref,35)+pad(lib,35)+' '.repeat(11)+s+amt(m).padStart(12)+'N').padEnd(214);
  const inM=d=>{const[,m,a]=String(d||'').split('/');return a+'-'+m===mois};
  const out=[],chk={d:0,c:0,n:0};
- const doc=(d,nat,no,c,cnom,lines,port,sg)=>{const ex=isExo(c),base={};lines.forEach(x=>{const r=ex?0:x.tva??0.055;base[r]=(base[r]||0)+x.q*x.pu});if(port)base[ex?0:TVA_PORT]=(base[ex?0:TVA_PORT]||0)+port;
-  const tv=Object.entries(base).map(([r,b])=>[+r,Math.round(b*r*100)/100]).filter(x=>x[1]);const ht=lines.reduce((s,x)=>s+x.q*x.pu,0);const ttc=ht+(port||0)+tv.reduce((s,x)=>s+x[1],0);if(!ttc)return;
+ const doc=(d,nat,no,c,cnom,lines,port,sg)=>{const ex=isExo(c),T=taxTab(lines,port,ex);
+  const tv=T.tv.map(x=>[x.r,x.t]).filter(x=>x[1]);const ht=T.prod;const ttc=ht+(port||0)+tv.reduce((s,x)=>s+x[1],0);if(!ttc)return;
   const aux=c?auxOf(c)||'411':'411',lib=((c?c.ref:'')+' '+(c?cv(c,'nom'):cnom||'')).trim(),D=sg>0?'D':'C',K=sg>0?'C':'D';
   const P=[['411000',aux,D,ttc]];tv.sort((a,b)=>b[0]-a[0]).forEach(([r,t])=>P.push([TRA_TVA[r]||'445710',null,K,t]));if(ht)P.push(['707000',null,K,ht]);if(port)P.push(['708500',null,K,port]);
   P.forEach(([cpt,ax,s,m])=>{m=Math.round(m*100)/100;if(Math.abs(m)<0.005)return;out.push(row(d,nat,cpt,ax,no,lib,s,m));chk[s==='D'?'d':'c']+=m});chk.n++};
@@ -1511,7 +1521,7 @@ const TPL={
  av:{nom:'Accompagnement facture d\'avoir',sujet:'SAS Snack & Moi - Votre facture d\'avoir',corps:"Bonjour,\n\nVeuillez trouver ci-joint la facture d'avoir n°{no} du {date}, d'un montant de {montant_ttc} TTC, établie sur votre facture n°{facture}. Ce montant viendra en déduction de votre prochain règlement.\n\nNous vous remercions de votre confiance.\n\n{signature}"}};
 const tplKey=v=>typeof v==='string'?'av':v;
 function tplFill(txt,o,v){const c=C.find(x=>x.ref===o.cref)||{},isAv=typeof v==='string',av=isAv?o.avs[+v.slice(2)]:null,t=totals(o);
- const avTTC=av?(()=>{let ht=avHT(av),tva=exoO(o)?0:av.l.reduce((s,x)=>s+x.q*x.pu*(x.tva??0.055),0)+(av.port||0)*TVA_PORT;return ht+tva})():0;
+ const avTTC=av?(()=>{let ht=avHT(av),tva=taxTab(av.l,av.port||0,exoO(o)).tv.reduce((s,x)=>s+x.t,0);return ht+tva})():0;
  const V={no:isAv?av.no:[o.no,o.no.replace('BC','BP'),o.bl,o.fa][v],date:isAv?av.date:v===3?(o.fdate||o.date):o.date,commande:o.no,facture:o.fa||'',client:o.cnom,montant_ht:eur(t.ht),montant_ttc:eur(isAv?avTTC:t.ttc),echeance:((o.ech||'').match(/\d{2}\/\d{2}\/\d{4}/)||[o.ech||''])[0],reglement:cv(c,'regl2')||'',signature:SIGN};
  return txt.replace(/\{(\w+)\}/g,(m,k)=>V[k]??m)}
 function mailList(o,v){const c=C.find(x=>x.ref===o.cref)||{},out=[],seen=new Set(),add=(lab,m,on)=>{m=String(m||'').trim();if(!/@/.test(m)||seen.has(m.toLowerCase()))return;seen.add(m.toLowerCase());out.push({lab,m,on})};
@@ -1566,7 +1576,7 @@ function statRows(){
  // historique réel LMB (lignes facturées par client et par jour, avoirs en négatif)
  if(HD)HD.r.forEach(([di,ai,ci,q,ca])=>{const ar=HD.a[ai],cr=HD.c[ci],c=CBY[cr[0]]||{},a=A.find(x=>x.ref===ar[3])||{};const tva=/PLV|Port/.test(ar[2])?0.2:0.055;R.push({date:HD.d[di],article:ar[1],gamme:ar[2],famille:/TXIPS/.test(ar[2])?'TXIPS':/PLV|Port/.test(ar[2])?'Autres':'Crackers',ccat:c.cat||'B2B',ctype:cv(c,'type')||'À qualifier',client:c.nom?cv(c,'nom'):cr[1],sect:sectN(cr[0]),commercial:comN(cr[0]),regl:cv(c,'regl2')||'À renseigner',pays:c.pays||'',qte:q,ca,cattc:ca*(1+tva),cout:q*(a.pr||0),doc:cr[0]+'|'+HD.d[di]})});
  // factures émises dans la maquette
- O.filter(o=>o.st>=3&&!o.tr).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};const [d,m,y]=o.date.split('/');o.l.forEach(x=>{const a=A.find(y=>y.ref===x.ref)||{};R.push({date:`${y}-${m}-${d}`,article:x.lib,gamme:a.gamme,famille:famOf(a),ccat:c.cat||'B2B',ctype:cv(c,'type')||'À qualifier',client:o.benef!=null?o.benef+' (gratuité)':(cv(c,'nom')||o.cnom),sect:cv(c,'sect')||'',commercial:(COMS.find(m=>m.ref===o.com)||{}).nom||'Sans commercial',regl:cv(c,'regl2')||'À renseigner',pays:c.pays||'',qte:x.q,ca:x.q*x.pu,cattc:x.q*x.pu*(1+(isExo(c)?0:(x.tva||0.055))),cout:x.q*(a.pr||0),doc:o.fa})});(o.avs||[]).forEach(av=>{const [ad,am,ay]=av.date.split('/');av.l.forEach(x=>{const a=A.find(y=>y.ref===x.ref)||{};R.push({date:`${ay}-${am}-${ad}`,article:x.lib,gamme:a.gamme,famille:famOf(a),ccat:c.cat||'B2B',ctype:cv(c,'type')||'À qualifier',client:o.benef!=null?o.benef+' (gratuité)':(cv(c,'nom')||o.cnom),sect:cv(c,'sect')||'',commercial:(COMS.find(m=>m.ref===o.com)||{}).nom||'Sans commercial',regl:cv(c,'regl2')||'À renseigner',pays:c.pays||'',qte:-x.q,ca:-x.q*x.pu,cattc:-x.q*x.pu*(1+(isExo(c)?0:(x.tva||0.055))),cout:av.restock?-x.q*(a.pr||0):0,doc:av.no})})})});
+ O.filter(o=>o.st>=3&&!o.tr).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};const [d,m,y]=o.date.split('/');o.l.forEach(x=>{const a=A.find(y=>y.ref===x.ref)||{};R.push({date:`${y}-${m}-${d}`,article:x.lib,gamme:a.gamme,famille:famOf(a),ccat:c.cat||'B2B',ctype:cv(c,'type')||'À qualifier',client:o.benef!=null?o.benef+' (gratuité)':(cv(c,'nom')||o.cnom),sect:cv(c,'sect')||'',commercial:(COMS.find(m=>m.ref===o.com)||{}).nom||'Sans commercial',regl:cv(c,'regl2')||'À renseigner',pays:c.pays||'',qte:x.q,ca:lHT(x),cattc:x.pt!=null&&!isExo(c)?lTTC(x):lHT(x)*(1+(isExo(c)?0:(x.tva||0.055))),cout:x.q*(a.pr||0),doc:o.fa})});(o.avs||[]).forEach(av=>{const [ad,am,ay]=av.date.split('/');av.l.forEach(x=>{const a=A.find(y=>y.ref===x.ref)||{};R.push({date:`${ay}-${am}-${ad}`,article:x.lib,gamme:a.gamme,famille:famOf(a),ccat:c.cat||'B2B',ctype:cv(c,'type')||'À qualifier',client:o.benef!=null?o.benef+' (gratuité)':(cv(c,'nom')||o.cnom),sect:cv(c,'sect')||'',commercial:(COMS.find(m=>m.ref===o.com)||{}).nom||'Sans commercial',regl:cv(c,'regl2')||'À renseigner',pays:c.pays||'',qte:-x.q,ca:-lHT(x),cattc:-(x.pt!=null&&!isExo(c)?lTTC(x):lHT(x)*(1+(isExo(c)?0:(x.tva||0.055)))),cout:av.restock?-x.q*(a.pr||0):0,doc:av.no})})})});
  return R;
 }
 const perKey=(d,det)=>{if(!det)return'';const x=new Date(d+'T12:00');if(det==='a')return String(x.getFullYear());if(det==='m')return d.slice(0,7);if(det==='j')return d;const t=new Date(x);t.setDate(t.getDate()-((t.getDay()+6)%7));return 'Sem. du '+t.toLocaleDateString('fr-FR')};
@@ -1646,7 +1656,7 @@ function renderTdb(){
  const n=sumRows(rN)+enc,n1=sumRows(r1),ob=objOf(n1),p=pct(n,ob),ev=pct(n-n1,n1);
  const lab=TB.per==='mois'?MOIS[TB.m]+' '+Y:TB.per==='trim'?`T${Math.floor(TB.m/3)+1} ${Y}`:(Y===CURY?`Année ${Y} (janv. → ${MOIS[NOWM].toLowerCase()} en cours)`:`Année ${Y}`);
  const AX={cat:['Catégorie',TCATS,r=>r.cat],com:['Commercial',[...COMS.map(m=>m.nom),'Sans commercial'],r=>comN(r.c)],sect:['Secteur / tournée',SECTL(),r=>sectN(r.c)]}[TB.axe];
- const encK=k=>CMD?OC.reduce((s,o)=>s+(TB.axe==='cat'?o.l.filter(x=>((A.find(a=>a.ref===x.ref)||{}).gamme||'Port et divers')===k).reduce((t,x)=>t+x.q*x.pu,0):(AX[2]({c:o.cref})===k?totals(o).prod:0)),0):0;
+ const encK=k=>CMD?OC.reduce((s,o)=>s+(TB.axe==='cat'?o.l.filter(x=>((A.find(a=>a.ref===x.ref)||{}).gamme||'Port et divers')===k).reduce((t,x)=>t+lHT(x),0):(AX[2]({c:o.cref})===k?totals(o).prod:0)),0):0;
  const brk=AX[1].map(k=>{const a=sumRows(rN,r=>AX[2](r)===k)+encK(k),b=sumRows(r1,r=>AX[2](r)===k);return{k,a,b,o:objOf(b)}}).filter(b=>b.a||b.b);
  // monthly chart
  const W=760,H=260,pl=56,pb=28,pt=10,bw=(W-pl-10)/12,mx=Math.max(...[...Array(12).keys()].map(m=>Math.max(sumRows(TD[Y][m])+encM(m),objOf(sumRows(TD[Y1][m])))))*1.1;
@@ -2004,11 +2014,11 @@ async function fillQr(root){const els=[...root.querySelectorAll('[data-qr]')];if
 function a4Html(o,V,mod){const c=C.find(x=>x.ref===o.cref)||{},t=kOf(V),M=mod.o,isAv=t==='av',av=isAv?o.avs[+String(V).slice(2)]:null;
  const no=isAv?av.no:[o.no,o.no.replace('BC','BP'),o.bl,o.fa][V],date=isAv?av.date:V===3?(o.fdate||o.date):o.date;
  const L=isAv?av.l:o.l,lv=o.liv,_B=billTo(o,c),nom=(o.liv&&o.liv.facp&&_B.nom)||cv(c,'nom')||o.cnom,adrC=[_B.adr,[_B.cp,_B.ville].filter(Boolean).join(' ')].filter(Boolean);
- const siren=String(cv(c,'siret')||'').replace(/\s+/g,'').slice(0,9),art=r=>A.find(a=>a.ref===r)||{},f2=v=>v==null?'':v.toFixed(2)+'€';
+ const siren=String(cv(c,'siret')||'').replace(/\s+/g,'').slice(0,9),art=r=>A.find(a=>a.ref===r)||{},f2=v=>v==null?'':v.toFixed(2)+'€',f4=v=>v==null?'':v.toFixed(4)+'€';
  const cols=[['Référence','ref',''],['Désignation','lib','b'],['Qté','q','c'],...(M.prix?[['Prix HT','pu','c']]:[]),...(M.lots?[['N° de lot','lot','c']]:[]),...(M.ddm?[['DDM','ddm','c']]:[]),...(M.cart?[['Cartons','cart','c']]:[]),...(M.prix?[['Montant HT','tot','r']]:[]),...(M.prix||M.ppc?[['TVA','tva','c']]:[]),...(M.ppc?[['Prix Public Conseillé','ppc','r']]:[]),...(M.cases?[['✓','ck','c']]:[])];
- const cell=(x,k)=>{const st=x.step||1;switch(k){case'ref':return esc(art(x.ref).lmb||x.ref);case'lib':return esc(x.lib);case'lot':return esc(x.lot||'');case'ddm':return esc(ddmOf(x.ref,x.lot));case'q':return x.q;case'cart':return st>1?Math.round(x.q/st*10)/10:'';case'pu':return f2(x.off?(x.val||0):x.pu);case'tva':return exoO(o)?'0':((x.tva??0.055)*100).toLocaleString('en-US');case'tot':return x.off?'OFFERT':(isAv?'-':'')+f2(x.q*x.pu);case'ppc':return f2(art(x.ref).pub);case'ck':return '☐'}};
+ const cell=(x,k)=>{const st=x.step||1;switch(k){case'ref':return esc(art(x.ref).lmb||x.ref);case'lib':return esc(x.lib);case'lot':return esc(x.lot||'');case'ddm':return esc(ddmOf(x.ref,x.lot));case'q':return x.q;case'cart':return st>1?Math.round(x.q/st*10)/10:'';case'pu':return x.pt!=null&&!x.off?f4(x.pu):f2(x.off?(x.val||0):x.pu);case'tva':return exoO(o)?'0':((x.tva??0.055)*100).toLocaleString('en-US');case'tot':return x.off?'OFFERT':(isAv?'-':'')+f2(lHT(x));case'ppc':return f2(art(x.ref).pub);case'ck':return '☐'}};
  const rows=L.map(x=>`<tr>${cols.map(k=>`<td class="${k[2]}">${cell(x,k[1])}</td>`).join('')}</tr>`).join('')+(!isAv&&o.port&&M.prix?`<tr>${cols.map(k=>`<td class="${k[2]}">${k[1]==='lib'?'Frais de port et d\'emballage':k[1]==='q'?1:k[1]==='pu'||k[1]==='tot'?f2(o.port):k[1]==='tva'?(exoO(o)?'0':'20'):''}</td>`).join('')}</tr>`:'');
- let tt=null;if(M.prix){if(isAv){const tb={};const ex=exoO(o);av.l.forEach(x=>{const r=ex?0:x.tva??0.055;tb[r]=(tb[r]||0)+x.q*x.pu});if(av.port)tb[ex?0:TVA_PORT]=(tb[ex?0:TVA_PORT]||0)+av.port;const tv=Object.entries(tb).map(([r,b])=>({r:+r,b,t:Math.round(b*r*100)/100})),ht=avHT(av);tt={ht,tv,tva:tv.reduce((s,x)=>s+x.t,0)};tt.ttc=ht+tt.tva}else tt=totals(o)}
+ let tt=null;if(M.prix){if(isAv){const ex=exoO(o);const tv=taxTab(av.l,av.port||0,ex).tv,ht=avHT(av);tt={ht,tv,tva:tv.reduce((s,x)=>s+x.t,0)};tt.ttc=ht+tt.tva}else tt=totals(o)}
  const sg=isAv?'-':'',regl=cv(c,'regl2')||c.regl||'',rc=/traite|lcr/i.test(regl)?'TNA':regl;
  const ech=V===3?((o.ech||'').match(/\d{2}\/\d{2}\/\d{4}/)||[o.ech])[0]:isAv?'':'FAC+30j';
  const totBlk=tt?`<table class="lt"><tr><th>TVA</th><th>Base</th><th>Montant</th><th colspan="3">Conditions de règlement</th><th colspan="2">Montant total en €</th></tr>
@@ -2088,7 +2098,7 @@ function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historiq
  const g=r=>S[r]??={last:'',ca:0,tx:false,fam:new Set()};
  const famOf=(ref,cat)=>{const c=String(cat||''),r=String(ref||'');if(/vrac/i.test(c))return'vrac';if(/sachet/i.test(c))return'sachet';if(/txips/i.test(c))return'tx';if(/mini/i.test(c))return'mini';if(/^(20|TX)/i.test(r))return'tx';if(/^0[25]/.test(r))return'vrac';if(/^0[14]/.test(r))return'sachet';if(/^06/.test(r))return'mini';return''};
  if(HD&&HD.r){HD.r.forEach(([di,ai,ci,q,ca])=>{const d=HD.d[di],a=HD.a[ai],c=HD.c[ci];if(!c)return;const s=g(c[0]);if(d>s.last)s.last=d;if(d>=lim)s.ca+=+ca||0;if(q>0){const f=famOf(a[3],a[2]);if(f)s.fam.add(f)}})}
- (O||[]).forEach(o=>{if(!o.cref||o.st<1||o.lmb)return;const d=String(o.date||'').slice(0,10);if(!/^\d{4}-/.test(d))return;const s=g(o.cref);if(d>s.last)s.last=d;const l=o.l||[];if(d>=lim&&o.st>=3)s.ca+=l.reduce((t,x)=>t+(+x.q||0)*(+x.pu||0),0);l.forEach(x=>{const f=famOf(x.ref,'');if(f&&(+x.q||0)>0)s.fam.add(f)})});
+ (O||[]).forEach(o=>{if(!o.cref||o.st<1||o.lmb)return;const d=String(o.date||'').slice(0,10);if(!/^\d{4}-/.test(d))return;const s=g(o.cref);if(d>s.last)s.last=d;const l=o.l||[];if(d>=lim&&o.st>=3)s.ca+=l.reduce((t,x)=>t+lHT(x),0);l.forEach(x=>{const f=famOf(x.ref,'');if(f&&(+x.q||0)>0)s.fam.add(f)})});
  return S}
 function mlMail(c){const mk=mailsFor(c,'mk');if(mk.length)return mk[0];const m=String(cv(c,'mail')||cv(c,'ach_m')||c.mail||'').trim().split(/[;, ]+/)[0];return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?m.toLowerCase():''}
 function mlFilter(){
