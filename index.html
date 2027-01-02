@@ -859,7 +859,7 @@ function renderCFiche(){
   const sr=$('cr');sr.classList.add('req');sr.classList.toggle('bad',reg!==REG[1]&&!der);
   const lab=document.querySelector('label[for="cr"]');if(lab&&!/\*/.test(lab.textContent))lab.textContent+=' *';
   if(reg!==REG[1]&&!der&&reg)sr.insertAdjacentHTML('afterend','<p class="low">Seule la LCR automatique est acceptée pour un nouveau client, sauf dérogation de la direction.</p>');
-  $('cfac').classList.add('req');}
+  }
 }
 function coefTxt(k){const base=k>=1.7?3.99:3.90,ht=Math.min(2.60,Math.max(2.22,base/k));return `Tarif conseillé : ${eur(Math.round(ht*100)/100)} HT → prix public probable ${eur(Math.round(ht*k*100)/100)} TTC`+(k>1.8?' (au-delà du coefficient maximum de 1,8)':'')}
 $('clist').onclick=e=>{const b=e.target.closest('.row');if(!b||(!b.dataset.c&&!b.dataset.m))return;CSEL=b.dataset.c||b.dataset.m;COPEN=true;renderCli()};
