@@ -409,7 +409,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <button type="button" data-cmd="insertUnorderedList" title="Liste à puces">• Liste</button>
 <button type="button" data-cmd="justifyCenter" title="Centrer">Centrer</button><button type="button" data-cmd="justifyLeft" title="Aligner à gauche">Gauche</button>
 <button type="button" id="mlblink" title="Insérer un lien">Lien</button><button type="button" id="mlbimg" title="Insérer une image">Image</button><button type="button" id="mlbbtn" title="Insérer un bouton lien">Bouton</button>
-<button type="button" data-var="{societe}" title="Nom du client">+ Nom client</button><button type="button" data-var="{contact}" title="Contact">+ Contact</button><button type="button" data-var="{commercial}" title="Nom de l'expéditeur">+ Signature</button>
+<button type="button" data-var="{societe}" title="Nom du client">+ Nom client</button><button type="button" data-var="{prenom}" title="Prénom de l'interlocuteur">+ Prénom</button><button type="button" data-var="{contact}" title="Prénom et nom de l'interlocuteur">+ Contact</button><button type="button" data-var="{commercial}" title="Nom de l'expéditeur">+ Signature</button>
 <button type="button" data-cmd="removeFormat" title="Enlever la mise en forme">Effacer format</button>
 </div>
 <div id="mled" contenteditable="true" aria-label="Texte de l'e-mail"><p>Bonjour,</p><p><br></p><p>À bientôt,<br>L'équipe Snack &amp; Moi</p></div>
@@ -418,7 +418,13 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <p class="note" style="margin:6px 0 0">« + Nom client », « + Contact » et « + Signature » sont remplacés pour chaque client. Images : JPG ou PNG, idéalement moins de 1 Mo.</p>
 <div class="bar" style="margin:8px 0 0;align-items:center"><input id="ml-modnom" type="text" placeholder="Nom du texte, ex. Passage semaine prochaine" style="flex:1 1 240px"><button class="btn" type="button" id="ml-modsave">Enregistrer ce texte</button><span class="note" id="ml-modmsg" aria-live="polite"></span></div>
 </div>
-<div class="card"><h3>3. Envoi</h3>
+<div class="card"><h3>3. Vérifier chaque e-mail</h3>
+<div class="bar" style="align-items:center"><button class="btn" type="button" id="mvprev" aria-label="E-mail précédent">◀</button><strong id="mvpos" style="min-width:90px;text-align:center">—</strong><button class="btn" type="button" id="mvnext" aria-label="E-mail suivant">▶</button><span class="note" id="mvcli"></span></div>
+<div class="mg" style="grid-template-columns:minmax(0,1fr)"><label>Envoyé à<select id="mvto"></select></label></div>
+<div id="mvadd" hidden class="card" style="padding:10px;margin:0 0 10px"><div class="mg"><label>Prénom<input id="mva-p" type="text"></label><label>Nom<input id="mva-n" type="text"></label><label>Fonction<input id="mva-f" type="text" placeholder="ex. Responsable épicerie"></label><label>E-mail<input id="mva-m" type="email"></label></div><div class="bar" style="margin:0"><button class="btn pri" type="button" id="mva-ok">Ajouter à la fiche client</button><button class="btn" type="button" id="mva-no">Annuler</button><span class="note" id="mva-msg"></span></div></div>
+<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden"><div style="padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);font-size:14px"><div><b>De :</b> <span id="mvfrom"></span></div><div><b>Objet :</b> <span id="mvobj"></span></div></div><div id="mvbody" style="padding:14px;background:#fff;color:#222;font:15px/1.5 Arial,Helvetica,sans-serif;max-height:480px;overflow:auto"></div></div>
+</div>
+<div class="card"><h3>4. Envoi</h3>
 <div class="bar" style="align-items:center"><input id="ml-testto" type="email" placeholder="Adresse de test" style="flex:0 1 280px"><button class="btn" type="button" id="ml-test">M'envoyer un test</button><button class="btn pri" type="button" id="ml-go">Envoyer</button></div>
 <p class="note" id="ml-msg" aria-live="polite" style="margin:0"></p>
 </div>
@@ -798,7 +804,7 @@ function renderCFiche(){
   return `<h3>Adresses de livraison${L.length?` (${L.length})`:''}</h3>${L.length?'':'<p class="note">Aucune : on livre à l\'adresse de facturation. Ajoutez une adresse par magasin quand le client a plusieurs points de livraison. Par défaut tout est facturé à l\'adresse ci-dessus ; cochez « Facturation propre » sur un point s\'il est facturé séparément.</p>'}
   ${L.map((l,i)=>`<div class="kpi" style="margin-bottom:8px"><div class="invhead"><span>Livraison ${i+1}</span><button class="btn" type="button" data-lvdel="${i}" aria-label="Supprimer l'adresse ${i+1}">Supprimer</button></div>${li(i,'nom','Nom du magasin / point de livraison')}${li(i,'adr','Adresse')}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px">${li(i,'cp','Code postal')}${li(i,'ville','Ville')}</div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px">${li(i,'contact','Contact sur place')}${li(i,'tel','Téléphone')}</div>${li(i,'hor','Horaires / jours de livraison')}<label class="sw" style="margin-top:8px"><input type="checkbox" data-lvf="${i}" ${l.facp?'checked':''}> Facturation propre à ce point de livraison</label>${l.facp?`<div style="margin-top:4px">${li(i,'fnom','Raison sociale facturée')}${li(i,'fadr','Adresse de facturation')}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px">${li(i,'fcp','Code postal')}${li(i,'fville','Ville')}</div>${li(i,'ftva','N° TVA / NIF (si différent)')}</div>`:''}</div>`).join('')}
   <button class="btn" type="button" id="lvadd">+ Ajouter une adresse de livraison</button>`})()}
- ${cliModsHtml(c)}<h3>Contacts</h3>${CROLES.map(([k,l])=>{const d=k==='ach'?{p:'',n:c.contact,m:c.mail,mo:c.tel}:{};return `<div class="kpi" style="margin-bottom:8px"><span>${l}</span><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px">${inp(k+'_p','Prénom',d.p)}${inp(k+'_n','Nom',d.n)}${inp(k+'_f','Tél. fixe')}${inp(k+'_mo','Tél. mobile',d.mo)}</div>${inp(k+'_m','E-mail',d.m)}</div>`}).join('')}
+ ${cliModsHtml(c)}<h3>Contacts</h3>${CROLES.map(([k,l])=>{const d=k==='ach'?{p:'',n:c.contact,m:c.mail,mo:c.tel}:{};return `<div class="kpi" style="margin-bottom:8px"><span>${l}</span><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px">${inp(k+'_p','Prénom',d.p)}${inp(k+'_n','Nom',d.n)}${inp(k+'_f','Tél. fixe')}${inp(k+'_mo','Tél. mobile',d.mo)}</div>${inp(k+'_m','E-mail',d.m)}</div>`}).join('')}${(cv(c,'ctx')||[]).length?`<div class="kpi" style="margin-bottom:8px"><span>Autres interlocuteurs</span>${(cv(c,'ctx')||[]).map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1">${esc([x.p,x.n].filter(Boolean).join(' '))}${x.f?' · '+esc(x.f):''} · ${esc(x.m)}</span><button class="btn" type="button" data-ctxdel="${i}" aria-label="Retirer ce contact">Retirer</button></div>`).join('')}</div>`:''}
  <label class="note" for="cfac">Factures envoyées par e-mail à</label><select id="cfac" data-ck="fac">${CROLES.map(([k,l])=>`<option value="${k}" ${(cv(c,'fac')||'cpt')===k?'selected':''}>${l}</option>`).join('')}</select>
  <h3>Commercial</h3><label class="note" for="ct">Type de client</label><select id="ct" data-ck="type">${opt(TYPES,cv(c,'type')||'À qualifier')}</select>
  
@@ -840,7 +846,7 @@ $('v-cli').addEventListener('change',e=>{const t=e.target;if(t.dataset.ck){const
 $('cnew').onclick=()=>{if(CSEG==='COM'){const r='COM-'+(COMS.length+1);COMS.push({ref:r,nom:'',statut:'Agent commercial',taux:''});CSEL=r;renderCli();return}const n=C.length+1,ref='C-NOUV'+n;const t=today().split('-').reverse().join('/');C.unshift({ref,cat:CSEG,nom:'',cp:'',ville:'',pays:'France',adr:'',contact:'',tel:'',mail:'',tva:'',grille:CSEG==='B2B'?'Tarif BtoB':'Tarif BtoC',regl:'',ech:CSEG==='B2B'?'30 jours net':'Paiement à la facturation',cree:t,sect:CSEG==='B2B'?'Lundi':''});CE[ref]=CSEG==='B2B'?{regl2:REG[1]}:{};CSEL=ref;COPEN=true;$('cq').value='';renderCli()};
 $('cfiche').addEventListener('change',e=>{const t=e.target;if(t.dataset.mk){const m=COMS.find(x=>x.ref===CSEL);m[t.dataset.mk]=t.value;if(['statut','taux','siret','iban','nom'].includes(t.dataset.mk))setTimeout(renderOthers,0)}});
 $('cseg').onclick=e=>{const b=e.target.closest('[data-seg]');if(!b)return;CSEG=b.dataset.seg;CSEL=null;renderCli()};
-$('cq').oninput=renderCli;$('cr').onchange=renderCli;$('cplat').onchange=renderCli;
+$('cq').oninput=renderCli;$('cr').onchange=renderCli;$('v-cli').addEventListener('click',e=>{const b=e.target.closest('[data-ctxdel]');if(!b)return;const c=C.find(x=>x.ref===CSEL);if(!c)return;const L=[...(cv(c,'ctx')||[])];L.splice(+b.dataset.ctxdel,1);(CE[c.ref]??={}).ctx=L;document.body.dispatchEvent(new Event('change',{bubbles:true}));renderCli()});$('cplat').onchange=renderCli;
 Promise.resolve(window.__FL).then(r=>{FL=r||[];if(typeof renderCmd==='function')try{renderCmd()}catch(e){}}).catch(()=>{});Promise.resolve(window.__C).then(d=>{C=d;Promise.resolve(window.__HIST).then(J=>{if(J){buildHist(J);if(!$('v-stat').hidden)showSsub()}}).catch(()=>{});
  // exemple fictif : 1 client d'Antton, 2 de Corentin, 2 factures réglées et 1 en attente
  const KC=['COM-1','COM-2','COM-2'];
@@ -2033,7 +2039,7 @@ const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);docume
 H?.ready?H.ready(start):start(H?.data??{});
 addEventListener('claude:export',e=>e.detail.setRows('#list',A.map(a=>({Référence:a.ref,Libellé:a.lib,Gamme:a.gamme,'Tarif BtoB HT':a.btob,'Stock total':princ(a)+dep(a)}))));
 /* ===== E-mailing ===== */
-var MF,MLFN,MLSEG,MLEX,MLBOX,MLLIST,MLGO,MLRANGE,MLINIT,MLPOLL,MLMODE,MP,MLMODS;
+var MV=0,MLPICK={},MF,MLFN,MLSEG,MLEX,MLBOX,MLLIST,MLGO,MLRANGE,MLINIT,MLPOLL,MLMODE,MP,MLMODS;
 function mlDays(d){return d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null}
 function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historique LMB et des documents de la Gestion
  const S={};const lim=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
@@ -2072,7 +2078,7 @@ function mlFilter(){
  $('mlcount').textContent=`${n} destinataire${n>1?'s':''}`;
  $('mlexcl').textContent=[sans?`${sans} sans adresse e-mail`:'',stop?`${stop} désinscrit${stop>1?'s':''}`:'',noopt?`${noopt} particulier${noopt>1?'s':''} sans accord RGPD`:'',MLEX.size?`${MLEX.size} décoché${MLEX.size>1?'s':''} à la main`:'',L.length>MLLIST.length?`${L.length-MLLIST.length} adresse${L.length-MLLIST.length>1?'s':''} en double`:''].filter(Boolean).join(' · ')+((sans||stop||noopt)?' : non comptés.':'');
  $('ml-go').textContent=`Envoyer à ${n} destinataire${n>1?'s':''}`;MLGO=0;
- if(!$('mlrec').hidden)mlDrawRec()}
+ if(!$('mlrec').hidden)mlDrawRec();mlApplyPick();mvDraw()}
 function mlDrawRec(){
  $('mlrec').innerHTML=MLLIST.slice(0,1500).map(x=>{const d=x.s.last?x.s.last.split('-').reverse().join('/'):'jamais';return `<label><input type="checkbox" data-mr="${esc(x.c.ref)}" ${MLEX.has(x.c.ref)?'':'checked'}><span><b>${esc(cv(x.c,'nom')||'')}</b> <small>${esc(cv(x.c,'ville')||'')} · ${esc(x.m)} · dernier achat ${d}${x.s.ca?` · ${eur(Math.round(x.s.ca))} sur 12 mois`:''}</small></span></label>`}).join('')||'<p class="note" style="padding:8px">Aucun client ne correspond.</p>'}
 function mlOpts(id,vals,first){const e=$(id);if(!e)return;const cur=e.value;e.innerHTML=`<option value="">${first}</option>`+vals.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');e.value=cur}
@@ -2156,7 +2162,7 @@ function mpRender(){
  const seen=new Set();MLLIST=L.filter(x=>seen.has(x.m)?false:(seen.add(x.m),true));
  const n=MLLIST.length,sans=P3.length-nok;
  $('mpcount').textContent=MP.vils.size?`${n} client${n>1?'s':''} prévenu${n>1?'s':''}${sans?` · ${sans} sans adresse e-mail (à appeler)`:''}`:'';
- $('ml-go').textContent=`Envoyer à ${n} destinataire${n>1?'s':''}`;MLGO=0}
+ $('ml-go').textContent=`Envoyer à ${n} destinataire${n>1?'s':''}`;MLGO=0;mlApplyPick();mvDraw()}
 function mlUseMod(m){$('ml-obj').value=m.objet||'';$('mled').innerHTML=m.html||'<p><br></p>';$('ml-modnom').value=m.nom||''}
 async function mlLoadMods(){const{data}=await SB.from('mailing_modeles').select('id,nom,objet,html,type,uid').order('nom');MLMODS=data||[];
  const e=$('ml-mod'),cur=e.value;e.innerHTML='<option value="">— Rédiger un nouveau texte —</option>'+MLMODS.map(m=>`<option value="${m.id}">${esc(m.nom)}${m.type==='passage'?' (passage)':''}</option>`).join('');e.value=cur;
@@ -2177,6 +2183,36 @@ function mlInitPas(){
   const r=ex&&(isDir()||ex.uid)?await SB.from('mailing_modeles').update(row).eq('id',ex.id).select('id'):await SB.from('mailing_modeles').insert(row).select('id');
   if(r.error||!r.data?.length){$('ml-modmsg').textContent='Non enregistré'+(r.error?' : '+r.error.message:' (texte d\'un autre utilisateur : changez le nom)');return}
   await mlLoadMods();$('ml-mod').value=String(r.data[0].id);$('ml-modmsg').textContent=ex?'Texte mis à jour ✔':'Texte enregistré ✔'}}
+
+function mlContacts(c){const L=[];const add=(role,p,n,m)=>{m=String(m||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)||L.some(x=>x.m===m))return;L.push({role,p:String(p||'').trim(),n:String(n||'').trim(),m})};
+ add('Acheteur',cv(c,'ach_p'),cv(c,'ach_n')||(!cv(c,'ach_p')?cv(c,'contact'):''),cv(c,'ach_m')||cv(c,'mail')||c.mail);
+ add('Comptabilité',cv(c,'cpt_p'),cv(c,'cpt_n'),cv(c,'cpt_m'));add('Direction',cv(c,'dir_p'),cv(c,'dir_n'),cv(c,'dir_m'));
+ add('E-mail de la fiche',cv(c,'ach_p'),cv(c,'ach_n')||(!cv(c,'ach_p')?cv(c,'contact'):''),cv(c,'mail')||c.mail);
+ (cv(c,'ctx')||[]).forEach(x=>add(x.f||'Autre',x.p,x.n,x.m));return L}
+function mlWho(x){const L=mlContacts(x.c),pick=MLPICK[x.c.ref];return L.find(w=>w.m===pick)||L.find(w=>w.m===x.m)||{role:'',p:'',n:cv(x.c,'contact')||'',m:x.m}}
+function mlVars(x){const w=mlWho(x);const full=[w.p,w.n].filter(Boolean).join(' ');return{societe:cv(x.c,'nom')||'',contact:full,prenom:w.p||'',ville:cv(x.c,'ville')||'',commercial:mlSig()}}
+function mlApplyPick(){MLLIST.forEach(x=>{const w=mlWho(x);x.m=w.m})}
+function mlPerso(t,v){return String(t||'').replace(/\{(societe|contact|prenom|ville|commercial)\}/g,(_,k)=>esc(v[k]||''))}
+function mlSel(){return MLLIST.filter(x=>!MLEX.has(x.c.ref))}
+function mvDraw(){
+ const L=mlSel();if(!L.length){$('mvpos').textContent='—';$('mvcli').textContent='Aucun destinataire';$('mvto').innerHTML='';$('mvbody').innerHTML='';$('mvobj').textContent='';$('mvfrom').textContent='';return}
+ if(MV>=L.length)MV=L.length-1;if(MV<0)MV=0;const x=L[MV],v=mlVars(x),w=mlWho(x);
+ $('mvpos').textContent=`${MV+1} / ${L.length}`;$('mvcli').textContent=`${cv(x.c,'nom')||''} · ${cv(x.c,'ville')||''}`;
+ $('mvto').innerHTML=mlContacts(x.c).map(k=>`<option value="${esc(k.m)}" ${k.m===w.m?'selected':''}>${esc([k.p,k.n].filter(Boolean).join(' ')||'(sans nom)')} · ${esc(k.role)} · ${esc(k.m)}</option>`).join('')+'<option value="__add">+ Ajouter un interlocuteur…</option>';
+ $('mvfrom').textContent=`${$('ml-nom').value||'Snack & Moi'} <${mlExp()}>`;$('mvobj').innerHTML=mlPerso(esc($('ml-obj').value),v);
+ $('mvbody').innerHTML=mlPerso(mlHtml(),v)+'<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 8px"><p style="font-size:12px;color:#888">Snack &amp; Moi · 191 chemin d\'Ihintzia, 64310 Saint-Pée-sur-Nivelle<br>Vous ne souhaitez plus recevoir nos e-mails ? <u>Se désinscrire</u></p>';
+ const warn=!v.prenom&&/\{prenom\}/.test(mlHtml()+$('ml-obj').value)?'⚠ pas de prénom pour cet interlocuteur':(!v.contact&&/\{contact\}/.test(mlHtml()+$('ml-obj').value)?'⚠ pas de nom pour cet interlocuteur':'');
+ if(warn)$('mvcli').textContent+=' · '+warn}
+function mvInit(){
+ $('mvprev').onclick=()=>{MV--;mvDraw()};$('mvnext').onclick=()=>{MV++;mvDraw()};
+ $('mvto').onchange=()=>{const x=mlSel()[MV];if(!x)return;const v=$('mvto').value;if(v==='__add'){$('mvadd').hidden=false;['p','n','f','m'].forEach(k=>$('mva-'+k).value='');$('mva-msg').textContent='';$('mva-p').focus();return}MLPICK[x.c.ref]=v;x.m=v;mvDraw()};
+ $('mva-no').onclick=()=>{$('mvadd').hidden=true;mvDraw()};
+ $('mva-ok').onclick=()=>{const x=mlSel()[MV];if(!x)return;const r={p:$('mva-p').value.trim(),n:$('mva-n').value.trim(),f:$('mva-f').value.trim(),m:$('mva-m').value.trim().toLowerCase()};
+  if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(r.m)){$('mva-msg').textContent='E-mail non valide.';return}
+  const e=(CE[x.c.ref]??={});e.ctx=[...(cv(x.c,'ctx')||[]).filter(y=>y.m!==r.m),r];document.body.dispatchEvent(new Event('change',{bubbles:true}));
+  MLPICK[x.c.ref]=r.m;x.m=r.m;$('mvadd').hidden=true;mvDraw()};
+ let mvT;$('mled').addEventListener('input',()=>{clearTimeout(mvT);mvT=setTimeout(mvDraw,400)});$('ml-obj').addEventListener('input',mvDraw);$('ml-nom').addEventListener('input',mvDraw);
+ document.addEventListener('keydown',e=>{if($('v-mail').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||document.activeElement?.isContentEditable)return;if(e.key==='ArrowLeft'){MV--;mvDraw()}if(e.key==='ArrowRight'){MV++;mvDraw()}})}
 function renderMail(){
  if(!MLINIT){MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';MLSEG='B2B';MLEX=new Set();MLBOX=null;MLLIST=[];MLGO=0;MLRANGE=null;MLMODE=isDir()?'camp':'pas';MF={deps:new Set(),vils:new Set()};MP={deps:new Set(),vils:new Set(),ex:new Set(),touched:false};MLMODS=[];MLINIT=true;mlInit()}
  mlFillFilters();mlExpOpts();mlMode();mlHist();if(!MLBOX&&window.SB)mlLoadBox();if(!MLMODS.length&&window.SB)mlLoadMods();
@@ -2186,7 +2222,7 @@ function mlInit(){
  $('v-mail').querySelector('#mlf .mg').addEventListener('input',()=>mlFilter());$('v-mail').querySelector('#mlf .mg').addEventListener('change',()=>mlFilter());
  $('mlshow').onclick=()=>{const h=!$('mlrec').hidden;$('mlrec').hidden=h;$('mlshow').textContent=h?'Voir la liste':'Masquer la liste';if(!h)mlDrawRec()};
  $('mlreset').onclick=()=>{$('v-mail').querySelectorAll('#mlf .mg input').forEach(i=>i.value='');$('v-mail').querySelectorAll('#mlf .mg select').forEach(s=>s.value='');MLEX.clear();MF.deps.clear();MF.vils.clear();mlFilter()};
- mlInitPas();
+ mlInitPas();mvInit();
  $('mfdep').onclick=e=>{const b=e.target.closest('[data-mfd]');if(!b)return;const d=b.dataset.mfd,on=!MF.deps.has(d);on?MF.deps.add(d):MF.deps.delete(d);mfBase().filter(c=>mpDepOf(c)===d).forEach(c=>{const v=mpVilOf(c);if(v)on?MF.vils.add(v):MF.vils.delete(v)});mlFilter()};
  $('mfvil').onchange=e=>{const v=e.target.dataset.mfv;if(!v)return;e.target.checked?MF.vils.add(v):MF.vils.delete(v);mlFilter()};
  $('mfvall').onchange=()=>{const on=$('mfvall').checked;document.querySelectorAll('#mfvil [data-mfv]').forEach(i=>on?MF.vils.add(i.dataset.mfv):MF.vils.delete(i.dataset.mfv));mlFilter()};
@@ -2210,8 +2246,8 @@ function mlInit(){
   const{error}=await SB.storage.from('mailing').upload(nm,f,{contentType:f.type,upsert:false});if(error){mlMsg('Image non enregistrée : '+esc(error.message),true);return}
   const u=SB.storage.from('mailing').getPublicUrl(nm).data.publicUrl;ins(`<p><img src="${u}" alt="" style="max-width:100%;height:auto"></p><p><br></p>`);mlMsg('')};
  $('ml-test').onclick=async()=>{const to=$('ml-testto').value.trim();if(!to){mlMsg('Indiquez une adresse de test.',true);return}if(!$('ml-obj').value.trim()){mlMsg('Écrivez l\'objet.',true);return}
-  const x=MLLIST.find(x=>!MLEX.has(x.c.ref));mlMsg('Envoi du test…');
-  try{const r=await mlCall({action:'test',to,expediteur:mlExp(),nom_exp:$('ml-nom').value,reply_to:null,objet:$('ml-obj').value,html:mlHtml(),vars:x?{societe:cv(x.c,'nom')||'',contact:cv(x.c,'contact')||'',ville:cv(x.c,'ville')||'',commercial:mlSig()}:{societe:'Nom du client',contact:'Contact',commercial:mlSig()}});
+  const x=mlSel()[MV]||mlSel()[0];mlMsg('Envoi du test…');
+  try{const r=await mlCall({action:'test',to,expediteur:mlExp(),nom_exp:$('ml-nom').value,reply_to:null,objet:$('ml-obj').value,html:mlHtml(),vars:x?mlVars(x):{societe:'Nom du client',contact:'Prénom Nom',prenom:'Prénom',commercial:mlSig()}});
    r.ok?mlMsg(`Test envoyé à ${esc(to)} (depuis ${esc(r.via)})${x?`, avec le nom de « ${esc(cv(x.c,'nom'))} » en exemple`:''}.`):mlMsg('Test non envoyé : '+esc(r.error||'erreur'),true)}catch(e){mlMsg('Test non envoyé : '+esc(e.message),true)}};
  $('ml-go').onclick=async()=>{
   const L=MLLIST.filter(x=>!MLEX.has(x.c.ref)),obj=$('ml-obj').value.trim(),html=mlHtml(),exp=mlExp();
@@ -2222,7 +2258,7 @@ function mlInit(){
    const box=(MLBOX?.boites||[]).find(b=>b.email===exp);
    const{data:c,error}=await SB.from('mailing_campagnes').insert({par:window.__MENOM||'',expediteur:exp,nom_exp:$('ml-nom').value||'Snack & Moi',reply_to:box&&box.pret?null:exp,objet:obj,html,nb:L.length,statut:'prep',type:MLMODE==='pas'?'passage':'campagne',filtre:MLMODE==='pas'?{deps:[...MP.deps],villes:[...MP.vils]}:{seg:MLSEG}}).select('id').single();
    if(error)throw error;
-   const rows=L.map(x=>({campagne_id:c.id,client_ref:x.c.ref,email:x.m,vars:{societe:cv(x.c,'nom')||'',contact:cv(x.c,'contact')||'',ville:cv(x.c,'ville')||'',commercial:mlSig()}}));
+   const rows=L.map(x=>({campagne_id:c.id,client_ref:x.c.ref,email:x.m,vars:mlVars(x)}));
    for(let i=0;i<rows.length;i+=400){const{error:e2}=await SB.from('mailing_envois').insert(rows.slice(i,i+400));if(e2)throw e2}
    await SB.from('mailing_campagnes').update({statut:'en_cours'}).eq('id',c.id);
    mlHist();mlMsg('Envoi lancé…');await mlRun(c.id)
