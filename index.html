@@ -2069,7 +2069,7 @@ function cbParseShot(T){ // capture de l'appli bancaire : en-têtes de date en t
  close();let k=0;E.forEach(e=>{if(e.m==null&&k<A.length)e.m=A[k++]});return E.filter(e=>e.m>0)}
 function cbParseCA(T){ // Crédit Agricole « Relevé Carte Business » (débit différé) : JJ.MM  Commerce  Lieu  Montant ; lignes COMMISSION rattachées à l'achat précédent
  const t=String(T||'');if(!/Relev[ée] Carte Business|carte business/i.test(t))return[];const ym=t.match(/au\s+(\d{2})\.(\d{2})\.(\d{4})/i),db=t.match(/d[ée]bit[ée] le\s+(\d{2}\.\d{2}\.\d{4})/i);if(!ym)return[];const Y=+ym[3],M=+ym[2];
- const out=[];let last=null;t.split(/\n/).forEach(l=>{const m=l.match(/^\s*(\d{2})\.(\d{2})\s+(.*?)\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})\s*$/);
+ const out=[];let last=null;t.split(/\n/).forEach(l=>{const m=l.match(/(?:^|\s)(\d{2})\.(\d{2})(?![.\d])\s+(.*?)\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})\s*$/);
   if(m){const mm=+m[2];const y=mm>M?Y-1:Y;last={d:`${y}-${m[2]}-${m[1]}`,lib:m[3].replace(/\s{2,}/g,' · ').replace(/\s+/g,' ').trim(),m:cbNum(m[4]),neg:true,deb:db?db[1]:''};out.push(last);return}
   const c=l.match(/^\s*COMMISSION\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})\s*$/i);if(c&&last)out.push({d:last.d,lib:'Commission bancaire · '+last.lib.split(' · ')[0],m:cbNum(c[1]),neg:true,com:true,deb:last.deb})});
  const tr=t.match(/TOTAL RELEVE\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})/i);out.tot=tr?cbNum(tr[1]):null;return out}
