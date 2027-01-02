@@ -2184,7 +2184,7 @@ function mlInitPas(){
   if(r.error||!r.data?.length){$('ml-modmsg').textContent='Non enregistré'+(r.error?' : '+r.error.message:' (texte d\'un autre utilisateur : changez le nom)');return}
   await mlLoadMods();$('ml-mod').value=String(r.data[0].id);$('ml-modmsg').textContent=ex?'Texte mis à jour ✔':'Texte enregistré ✔'}}
 
-function mlContacts(c){const L=[];const add=(role,p,n,m)=>{m=String(m||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)||L.some(x=>x.m===m))return;L.push({role,p:String(p||'').trim(),n:String(n||'').trim(),m})};
+function mlContacts(c){const L=[];const add=(role,p,n,m)=>{m=String(m||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)||L.some(x=>x.m===m))return;p=String(p||'').trim();n=String(n||'').trim();if(!p&&n&&!/\s/.test(n)){p=n;n=''}L.push({role,p,n,m})};
  add('Acheteur',cv(c,'ach_p'),cv(c,'ach_n')||(!cv(c,'ach_p')?cv(c,'contact'):''),cv(c,'ach_m')||cv(c,'mail')||c.mail);
  add('Comptabilité',cv(c,'cpt_p'),cv(c,'cpt_n'),cv(c,'cpt_m'));add('Direction',cv(c,'dir_p'),cv(c,'dir_n'),cv(c,'dir_m'));
  add('E-mail de la fiche',cv(c,'ach_p'),cv(c,'ach_n')||(!cv(c,'ach_p')?cv(c,'contact'):''),cv(c,'mail')||c.mail);
