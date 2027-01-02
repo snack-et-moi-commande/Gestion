@@ -381,7 +381,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <label>Ville contient<input id="mf-ville" type="text" placeholder="ex. Bayonne"></label>
 <label>Client ouvert<select id="mf-open"><option value="">Tous</option><option value="o">Ouverts</option><option value="n">Non ouverts</option></select></label>
 <label>Dernier achat<select id="mf-last"><option value="">Peu importe</option><option value="0-3">Moins de 3 mois</option><option value="3-6">Entre 3 et 6 mois</option><option value="6-12">Entre 6 et 12 mois</option><option value="12-">Plus de 12 mois</option><option value="6-">Plus de 6 mois (à relancer)</option><option value="jamais">Jamais commandé</option></select></label>
-<label>Produits achetés<select id="mf-prod"><option value="">Peu importe</option><option value="tx">Achète des Txips</option><option value="notx">N'achète pas de Txips</option></select></label>
+<label>Produits achetés<select id="mf-prod"><option value="">Peu importe</option><optgroup label="Achète"><option value="+sachet">Crackers en sachet</option><option value="+vrac">Crackers en vrac</option><option value="+tx">TXIPS</option><option value="+mini">Mini crackers</option></optgroup><optgroup label="N'achète pas"><option value="-sachet">Pas de crackers en sachet</option><option value="-vrac">Pas de crackers en vrac</option><option value="-tx">Pas de TXIPS</option><option value="-mini">Pas de mini crackers</option></optgroup></select></label>
 <label>CA HT 12 mois (mini €)<input id="mf-ca" type="text" inputmode="decimal" placeholder="ex. 500"></label>
 <label>CA HT 12 mois (maxi €)<input id="mf-camax" type="text" inputmode="decimal" placeholder="ex. 2000"></label>
 <label>Paiements<select id="mf-ret"><option value="">Peu importe</option><option value="sans">Sans retard</option><option value="ret">En retard seulement</option></select></label>
@@ -2036,9 +2036,10 @@ var MLFN,MLSEG,MLEX,MLBOX,MLLIST,MLGO,MLRANGE,MLINIT,MLPOLL,MLMODE,MP,MLMODS;
 function mlDays(d){return d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null}
 function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historique LMB et des documents de la Gestion
  const S={};const lim=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
- const g=r=>S[r]??={last:'',ca:0,tx:false};
- if(HD&&HD.r){HD.r.forEach(([di,ai,ci,q,ca])=>{const d=HD.d[di],a=HD.a[ai],c=HD.c[ci];if(!c)return;const s=g(c[0]);if(d>s.last)s.last=d;if(d>=lim)s.ca+=+ca||0;if(/tx/i.test((a[3]||'')+' '+(a[1]||'')+' '+(a[2]||''))&&q>0)s.tx=true})}
- (O||[]).forEach(o=>{if(!o.cref||o.st<1||o.lmb)return;const d=String(o.date||'').slice(0,10);if(!/^\d{4}-/.test(d))return;const s=g(o.cref);if(d>s.last)s.last=d;const l=o.l||[];if(d>=lim&&o.st>=3)s.ca+=l.reduce((t,x)=>t+(+x.q||0)*(+x.pu||0),0);if(l.some(x=>/tx/i.test((x.ref||'')+' '+(x.lib||x.d||''))))s.tx=true});
+ const g=r=>S[r]??={last:'',ca:0,tx:false,fam:new Set()};
+ const famOf=(ref,cat)=>{const c=String(cat||''),r=String(ref||'');if(/vrac/i.test(c))return'vrac';if(/sachet/i.test(c))return'sachet';if(/txips/i.test(c))return'tx';if(/mini/i.test(c))return'mini';if(/^(20|TX)/i.test(r))return'tx';if(/^0[25]/.test(r))return'vrac';if(/^0[14]/.test(r))return'sachet';if(/^06/.test(r))return'mini';return''};
+ if(HD&&HD.r){HD.r.forEach(([di,ai,ci,q,ca])=>{const d=HD.d[di],a=HD.a[ai],c=HD.c[ci];if(!c)return;const s=g(c[0]);if(d>s.last)s.last=d;if(d>=lim)s.ca+=+ca||0;if(q>0){const f=famOf(a[3],a[2]);if(f)s.fam.add(f)}})}
+ (O||[]).forEach(o=>{if(!o.cref||o.st<1||o.lmb)return;const d=String(o.date||'').slice(0,10);if(!/^\d{4}-/.test(d))return;const s=g(o.cref);if(d>s.last)s.last=d;const l=o.l||[];if(d>=lim&&o.st>=3)s.ca+=l.reduce((t,x)=>t+(+x.q||0)*(+x.pu||0),0);l.forEach(x=>{const f=famOf(x.ref,'');if(f&&(+x.q||0)>0)s.fam.add(f)})});
  return S}
 function mlMail(c){const m=String(cv(c,'mail')||cv(c,'ach_m')||c.mail||'').trim().split(/[;, ]+/)[0];return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?m.toLowerCase():''}
 function mlFilter(){
@@ -2054,10 +2055,10 @@ function mlFilter(){
   if(deps.length&&!deps.some(d=>String(cv(c,'cp')||'').startsWith(d)))return;
   if(ville&&!String(cv(c,'ville')||'').toLowerCase().includes(ville))return;
   if(v('mf-open')==='o'&&!isOpen(c))return;if(v('mf-open')==='n'&&isOpen(c))return;
-  const s=S[c.ref]||{last:'',ca:0,tx:false},dd=mlDays(s.last),fl=v('mf-last');
+  const s=S[c.ref]||{last:'',ca:0,fam:new Set()},dd=mlDays(s.last),fl=v('mf-last');
   if(fl==='jamais'&&s.last)return;
   if(fl&&fl!=='jamais'){if(!s.last)return;const[a,b]=fl.split('-');const m=dd/30.44;if(a&&m<+a)return;if(b&&m>=+b)return}
-  if(v('mf-prod')==='tx'&&!s.tx)return;if(v('mf-prod')==='notx'&&s.tx)return;
+  const fp=v('mf-prod');if(fp){const has=s.fam&&s.fam.has(fp.slice(1));if(fp[0]==='+'&&!has)return;if(fp[0]==='-'&&has)return}
   if(!isNaN(camin)&&s.ca<camin)return;if(!isNaN(camax)&&s.ca>camax)return;
   if(v('mf-ret')){const e=echuOf(c)>0.005;if(v('mf-ret')==='ret'&&!e)return;if(v('mf-ret')==='sans'&&e)return}
   if(q&&!((cv(c,'nom')||'')+' '+(cv(c,'contact')||'')+' '+c.ref).toLowerCase().includes(q))return;
