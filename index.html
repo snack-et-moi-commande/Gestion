@@ -2133,7 +2133,7 @@ function mlMode(){
  if(MLMODE==='pas'){MLEX.clear();const d=MLMODS.find(m=>m.type==='passage');if(d&&!MP.touched&&$('ml-mod').value===''){$('ml-mod').value=String(d.id);mlUseMod(d)}}
  mlRefresh()}
 function mpMyCom(){if(isDir())return $('mp-com').value;const a=(window.__MEMAIL||'').toLowerCase();const m=COMS.find(m=>(m.email||m.mail||'').toLowerCase()===a);return m?m.ref:''}
-function mpDepOf(c){const cp=String(cv(c,'cp')||'').trim(),p=cv(c,'pays')||'France';return cp?(p==='France'?'':p+' ')+cp.slice(0,2):''}
+function mpDepOf(c){const cp=String(cv(c,'cp')||'').trim(),p=cv(c,'pays')||'France';return p!=='France'?p:(cp?cp.slice(0,2):'')}
 function mpVilOf(c){return String(cv(c,'ville')||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ')}
 function mpPool(){const com=mpMyCom();return C.filter(c=>c.cat==='B2B'&&isOpen(c)&&cv(c,'ferme')!==true&&(!com||cv(c,'com')===com))}
 function mpRender(){
