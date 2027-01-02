@@ -586,7 +586,7 @@ const fmt=v=>v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 let IDEP={loc:'',cnt:{},add:'',ok:0};
 function renderInvDep(){const el=$('invdep');if(!el)return;if(!isDir()){el.innerHTML='<p class="note">Réservé à la direction.</p>';return}
  if(!IDEP.loc||!DEP.includes(IDEP.loc))IDEP.loc=DEP[0]||'';const loc=IDEP.loc,M=MOVES();
- const rows=A.filter(a=>food(a)&&(stockAt(a,loc,M)!==0||(a.stock[loc]!=null)||IDEP.cnt[a.ref]!=null)).sort((x,y)=>x.lib.localeCompare(y.lib,'fr'));
+ const rows=A.filter(a=>food(a)&&(stockAt(a,loc,M)!==0||IDEP.cnt[a.ref]!=null)).sort((x,y)=>x.lib.localeCompare(y.lib,'fr'));
  const others=A.filter(a=>food(a)&&!/Port|divers/i.test(a.gamme||'')&&!rows.includes(a)).sort((x,y)=>x.lib.localeCompare(y.lib,'fr'));
  const tot=rows.reduce((s,a)=>s+stockAt(a,loc,M),0),totc=rows.reduce((s,a)=>s+(IDEP.cnt[a.ref]??stockAt(a,loc,M)),0);
  const hist=A.flatMap(a=>(a.depinv||[]).filter(x=>x.loc===loc).map(x=>({...x,lib:a.lib}))).sort((x,y)=>String(y.at).localeCompare(String(x.at))).slice(0,30);
