@@ -374,7 +374,6 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div class="bar" id="mlseg"><button class="chip" type="button" data-ms="B2B" aria-pressed="true">Professionnels</button><button class="chip" type="button" data-ms="B2C" aria-pressed="false">Particuliers</button><button class="chip" type="button" data-ms="ALL" aria-pressed="false">Tous</button></div>
 <div class="mg">
 <label>Commercial<select id="mf-com"><option value="">Tous</option></select></label>
-<label>Tournée<select id="mf-sect"><option value="">Toutes</option></select></label>
 <label>Plateforme<select id="mf-canal"><option value="">Tous les clients</option><option value="direct">Clients directs seulement</option><option value="plat">Ankorstore + Faire</option><option value="Ankorstore">Ankorstore</option><option value="Faire">Faire</option></select></label>
 <label>Tarif<select id="mf-grille"><option value="">Tous</option></select></label>
 <label>Pays<select id="mf-pays"><option value="">Tous</option></select></label>
@@ -2049,7 +2048,6 @@ function mlFilter(){
  C.forEach(c=>{
   if(MLSEG!=='ALL'&&c.cat!==MLSEG)return;if(c.cat!=='B2B'&&c.cat!=='B2C')return;if(cv(c,'ferme')===true)return;
   if(v('mf-com')&&cv(c,'com')!==v('mf-com'))return;
-  if(v('mf-sect')&&cv(c,'sect')!==v('mf-sect'))return;
   const cn=canalOf(c),fc=v('mf-canal');if(fc==='direct'&&cn)return;if(fc==='plat'&&!cn)return;if(fc&&fc!=='direct'&&fc!=='plat'&&cn!==fc)return;
   if(v('mf-grille')&&cv(c,'grille')!==v('mf-grille'))return;
   if(v('mf-pays')&&(cv(c,'pays')||'France')!==v('mf-pays'))return;
@@ -2078,7 +2076,6 @@ function mlDrawRec(){
 function mlOpts(id,vals,first){const e=$(id);if(!e)return;const cur=e.value;e.innerHTML=`<option value="">${first}</option>`+vals.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');e.value=cur}
 function mlFillFilters(){
  mlOpts('mf-com',COMS.filter(m=>m.nom).map(m=>[m.ref,m.nom]),'Tous');mlOpts('mp-com',COMS.filter(m=>m.nom).map(m=>[m.ref,m.nom]),'Tous les commerciaux');
- mlOpts('mf-sect',SECTS.map(s=>[s,SLAB[s]||s]),'Toutes');
  const uniq=k=>[...new Set(C.map(c=>cv(c,k)||(k==='pays'?'France':'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
  mlOpts('mf-grille',uniq('grille').map(x=>[x,x.replace('Tarif ','')]),'Tous');
  mlOpts('mf-pays',uniq('pays').map(x=>[x,x]),'Tous')}
@@ -2156,7 +2153,7 @@ async function mlLoadMods(){const{data}=await SB.from('mailing_modeles').select(
 function mlInitPas(){
  $('mlmode').onclick=e=>{const b=e.target.closest('[data-mm]');if(!b)return;MLMODE=b.dataset.mm;mlMode()};
  $('mp-com').onchange=()=>{MP.deps.clear();MP.vils.clear();MP.ex.clear();mpRender()};
- $('mpdep').onclick=e=>{const b=e.target.closest('[data-mpd]');if(!b)return;const d=b.dataset.mpd;MP.deps.has(d)?MP.deps.delete(d):MP.deps.add(d);mpRender()};
+ $('mpdep').onclick=e=>{const b=e.target.closest('[data-mpd]');if(!b)return;const d=b.dataset.mpd,on=!MP.deps.has(d);on?MP.deps.add(d):MP.deps.delete(d);mpPool().filter(c=>mpDepOf(c)===d).forEach(c=>{const v=mpVilOf(c);if(v)on?MP.vils.add(v):MP.vils.delete(v)});mpRender()};
  $('mpvil').onchange=e=>{const v=e.target.dataset.mpv;if(!v)return;e.target.checked?MP.vils.add(v):MP.vils.delete(v);mpRender()};
  $('mpvall').onchange=()=>{const on=$('mpvall').checked;document.querySelectorAll('#mpvil [data-mpv]').forEach(i=>on?MP.vils.add(i.dataset.mpv):MP.vils.delete(i.dataset.mpv));mpRender()};
  $('mpcli').onchange=e=>{const r=e.target.dataset.mpc;if(!r)return;e.target.checked?MP.ex.delete(r):MP.ex.add(r);mpRender()};
