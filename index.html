@@ -377,8 +377,6 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <label>Plateforme<select id="mf-canal"><option value="">Tous les clients</option><option value="direct">Clients directs seulement</option><option value="plat">Ankorstore + Faire</option><option value="Ankorstore">Ankorstore</option><option value="Faire">Faire</option></select></label>
 <label>Tarif<select id="mf-grille"><option value="">Tous</option></select></label>
 <label>Pays<select id="mf-pays"><option value="">Tous</option></select></label>
-<label>Département(s) <input id="mf-dep" type="text" placeholder="ex. 64, 40"></label>
-<label>Ville contient<input id="mf-ville" type="text" placeholder="ex. Bayonne"></label>
 <label>Client ouvert<select id="mf-open"><option value="">Tous</option><option value="o">Ouverts</option><option value="n">Non ouverts</option></select></label>
 <label>Dernier achat<select id="mf-last"><option value="">Peu importe</option><option value="0-3">Moins de 3 mois</option><option value="3-6">Entre 3 et 6 mois</option><option value="6-12">Entre 6 et 12 mois</option><option value="12-">Plus de 12 mois</option><option value="6-">Plus de 6 mois (à relancer)</option><option value="jamais">Jamais commandé</option></select></label>
 <label>Produits achetés<select id="mf-prod"><option value="">Peu importe</option><optgroup label="Achète"><option value="+sachet">Crackers en sachet</option><option value="+vrac">Crackers en vrac</option><option value="+tx">TXIPS</option><option value="+mini">Mini crackers</option></optgroup><optgroup label="N'achète pas"><option value="-sachet">Pas de crackers en sachet</option><option value="-vrac">Pas de crackers en vrac</option><option value="-tx">Pas de TXIPS</option><option value="-mini">Pas de mini crackers</option></optgroup></select></label>
@@ -387,6 +385,9 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <label>Paiements<select id="mf-ret"><option value="">Peu importe</option><option value="sans">Sans retard</option><option value="ret">En retard seulement</option></select></label>
 <label>Nom, contact, n° client<input id="mf-q" type="text" placeholder="Chercher…"></label>
 </div>
+<p class="note" style="margin:4px 0 6px">Départements (touchez-en un ou plusieurs ; sans choix, toute la France et l'étranger) :</p>
+<div class="bar" id="mfdep"></div>
+<div id="mfvilw" hidden style="margin-bottom:12px"><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-bottom:6px"><input type="checkbox" id="mfvall"> Toutes les villes</label><div id="mfvil" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 12px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 8px"></div></div>
 <div class="bar" style="align-items:center"><strong id="mlcount" aria-live="polite">—</strong><button class="btn" type="button" id="mlshow">Voir la liste</button><button class="btn" type="button" id="mlreset">Effacer les filtres</button></div>
 <p class="note" id="mlexcl" style="margin:0"></p>
 <div id="mlrec" hidden></div>
@@ -2032,7 +2033,7 @@ const start=d=>{if(d&&d.prod)S={...S,...d};const h=location.hash.slice(1);docume
 H?.ready?H.ready(start):start(H?.data??{});
 addEventListener('claude:export',e=>e.detail.setRows('#list',A.map(a=>({Référence:a.ref,Libellé:a.lib,Gamme:a.gamme,'Tarif BtoB HT':a.btob,'Stock total':princ(a)+dep(a)}))));
 /* ===== E-mailing ===== */
-var MLFN,MLSEG,MLEX,MLBOX,MLLIST,MLGO,MLRANGE,MLINIT,MLPOLL,MLMODE,MP,MLMODS;
+var MF,MLFN,MLSEG,MLEX,MLBOX,MLLIST,MLGO,MLRANGE,MLINIT,MLPOLL,MLMODE,MP,MLMODS;
 function mlDays(d){return d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null}
 function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historique LMB et des documents de la Gestion
  const S={};const lim=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
@@ -2043,8 +2044,9 @@ function mlStats(){ // dernier achat, CA 12 mois, Txips, à partir de l'historiq
  return S}
 function mlMail(c){const m=String(cv(c,'mail')||cv(c,'ach_m')||c.mail||'').trim().split(/[;, ]+/)[0];return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?m.toLowerCase():''}
 function mlFilter(){
+ mfDraw();
  const v=id=>($(id)?.value||'').trim(),S=mlStats(),num=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.'));
- const deps=v('mf-dep').split(/[ ,;]+/).filter(Boolean),ville=v('mf-ville').toLowerCase(),q=v('mf-q').toLowerCase(),camin=num(v('mf-ca')),camax=num(v('mf-camax'));
+ const q=v('mf-q').toLowerCase(),camin=num(v('mf-ca')),camax=num(v('mf-camax'));
  let sans=0,stop=0,noopt=0;const L=[];
  C.forEach(c=>{
   if(MLSEG!=='ALL'&&c.cat!==MLSEG)return;if(c.cat!=='B2B'&&c.cat!=='B2C')return;if(cv(c,'ferme')===true)return;
@@ -2052,8 +2054,7 @@ function mlFilter(){
   const cn=canalOf(c),fc=v('mf-canal');if(fc==='direct'&&cn)return;if(fc==='plat'&&!cn)return;if(fc&&fc!=='direct'&&fc!=='plat'&&cn!==fc)return;
   if(v('mf-grille')&&cv(c,'grille')!==v('mf-grille'))return;
   if(v('mf-pays')&&(cv(c,'pays')||'France')!==v('mf-pays'))return;
-  if(deps.length&&!deps.some(d=>String(cv(c,'cp')||'').startsWith(d)))return;
-  if(ville&&!String(cv(c,'ville')||'').toLowerCase().includes(ville))return;
+  if(MF.deps.size&&(!MF.deps.has(mpDepOf(c))||!MF.vils.has(mpVilOf(c))))return;
   if(v('mf-open')==='o'&&!isOpen(c))return;if(v('mf-open')==='n'&&isOpen(c))return;
   const s=S[c.ref]||{last:'',ca:0,fam:new Set()},dd=mlDays(s.last),fl=v('mf-last');
   if(fl==='jamais'&&s.last)return;
@@ -2115,6 +2116,15 @@ async function mlRun(id){
   mlMsg(`Envoi en cours… encore ${c.reste}. Vous pouvez quitter la page, l'envoi continuera tout seul.`)}
  mlHist()}
 function mlSig(){return ($('ml-nom').value||'').replace(/\s*·\s*Snack\s*&\s*Moi\s*$/i,'').trim()||'L\'équipe Snack & Moi'}
+function mfBase(){return C.filter(c=>(MLSEG==='ALL'?(c.cat==='B2B'||c.cat==='B2C'):c.cat===MLSEG)&&cv(c,'ferme')!==true)}
+function mfDraw(){
+ const P=mfBase(),deps={};P.forEach(c=>{const d=mpDepOf(c);if(d)deps[d]=(deps[d]||0)+1});
+ [...MF.deps].forEach(d=>{if(!deps[d])MF.deps.delete(d)});
+ $('mfdep').innerHTML=Object.keys(deps).sort().map(d=>`<button class="chip" type="button" data-mfd="${esc(d)}" aria-pressed="${MF.deps.has(d)}">${esc(d)} <small>(${deps[d]})</small></button>`).join('');
+ const vils={};P.filter(c=>MF.deps.has(mpDepOf(c))).forEach(c=>{const v=mpVilOf(c);if(v)(vils[v]??={n:0,lab:cv(c,'ville'),cp:cv(c,'cp')}).n++});
+ const VK=Object.keys(vils).sort((a,b)=>a.localeCompare(b,'fr'));$('mfvilw').hidden=!VK.length;
+ $('mfvil').innerHTML=VK.map(v=>`<label class="mpl"><input type="checkbox" data-mfv="${esc(v)}" ${MF.vils.has(v)?'checked':''}><span>${esc(vils[v].lab)} <small class="low">${esc(vils[v].cp||'')} · ${vils[v].n}</small></span></label>`).join('');
+ $('mfvall').checked=VK.length>0&&VK.every(v=>MF.vils.has(v))}
 function mlRefresh(){MLMODE==='pas'?mpRender():mlFilter()}
 function mlMode(){
  if(!isDir())MLMODE='pas';$('mlmode').hidden=!isDir();$('mpcoml').hidden=!isDir();
@@ -2168,15 +2178,18 @@ function mlInitPas(){
   if(r.error||!r.data?.length){$('ml-modmsg').textContent='Non enregistré'+(r.error?' : '+r.error.message:' (texte d\'un autre utilisateur : changez le nom)');return}
   await mlLoadMods();$('ml-mod').value=String(r.data[0].id);$('ml-modmsg').textContent=ex?'Texte mis à jour ✔':'Texte enregistré ✔'}}
 function renderMail(){
- if(!MLINIT){MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';MLSEG='B2B';MLEX=new Set();MLBOX=null;MLLIST=[];MLGO=0;MLRANGE=null;MLMODE=isDir()?'camp':'pas';MP={deps:new Set(),vils:new Set(),ex:new Set(),touched:false};MLMODS=[];MLINIT=true;mlInit()}
+ if(!MLINIT){MLFN='https://yyckeyhwawsrlzejsnjo.supabase.co/functions/v1/mailing';MLSEG='B2B';MLEX=new Set();MLBOX=null;MLLIST=[];MLGO=0;MLRANGE=null;MLMODE=isDir()?'camp':'pas';MF={deps:new Set(),vils:new Set()};MP={deps:new Set(),vils:new Set(),ex:new Set(),touched:false};MLMODS=[];MLINIT=true;mlInit()}
  mlFillFilters();mlExpOpts();mlMode();mlHist();if(!MLBOX&&window.SB)mlLoadBox();if(!MLMODS.length&&window.SB)mlLoadMods();
  if(!$('ml-testto').value)$('ml-testto').value=window.__MEMAIL||''}
 function mlInit(){
  $('mlseg').onclick=e=>{const b=e.target.closest('[data-ms]');if(!b)return;MLSEG=b.dataset.ms;document.querySelectorAll('#mlseg .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));mlFilter()};
  $('v-mail').querySelector('#mlf .mg').addEventListener('input',()=>mlFilter());$('v-mail').querySelector('#mlf .mg').addEventListener('change',()=>mlFilter());
  $('mlshow').onclick=()=>{const h=!$('mlrec').hidden;$('mlrec').hidden=h;$('mlshow').textContent=h?'Voir la liste':'Masquer la liste';if(!h)mlDrawRec()};
- $('mlreset').onclick=()=>{$('v-mail').querySelectorAll('#mlf .mg input').forEach(i=>i.value='');$('v-mail').querySelectorAll('#mlf .mg select').forEach(s=>s.value='');MLEX.clear();mlFilter()};
+ $('mlreset').onclick=()=>{$('v-mail').querySelectorAll('#mlf .mg input').forEach(i=>i.value='');$('v-mail').querySelectorAll('#mlf .mg select').forEach(s=>s.value='');MLEX.clear();MF.deps.clear();MF.vils.clear();mlFilter()};
  mlInitPas();
+ $('mfdep').onclick=e=>{const b=e.target.closest('[data-mfd]');if(!b)return;const d=b.dataset.mfd,on=!MF.deps.has(d);on?MF.deps.add(d):MF.deps.delete(d);mfBase().filter(c=>mpDepOf(c)===d).forEach(c=>{const v=mpVilOf(c);if(v)on?MF.vils.add(v):MF.vils.delete(v)});mlFilter()};
+ $('mfvil').onchange=e=>{const v=e.target.dataset.mfv;if(!v)return;e.target.checked?MF.vils.add(v):MF.vils.delete(v);mlFilter()};
+ $('mfvall').onchange=()=>{const on=$('mfvall').checked;document.querySelectorAll('#mfvil [data-mfv]').forEach(i=>on?MF.vils.add(i.dataset.mfv):MF.vils.delete(i.dataset.mfv));mlFilter()};
  $('mlrec').onchange=e=>{const r=e.target.dataset.mr;if(!r)return;e.target.checked?MLEX.delete(r):MLEX.add(r);const keep=!$('mlrec').hidden;$('mlrec').hidden=true;mlFilter();$('mlrec').hidden=!keep};
  $('ml-exp').onchange=()=>{const o=$('ml-exp').selectedOptions[0];if(o&&o.dataset.nom)$('ml-nom').value=o.dataset.nom;mlExpNote()};$('ml-autre').oninput=mlExpNote;
  const ed=$('mled');const keep=()=>{const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))MLRANGE=s.getRangeAt(0).cloneRange()};
