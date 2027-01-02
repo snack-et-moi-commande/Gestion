@@ -325,10 +325,10 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 </div>
 <div id="s-cb" hidden>
 <h2 style="font-size:22px">Dépenses par carte bancaire de la société</h2>
-<p class="note">Pour chaque paiement avec la CB de la société (repas, achat internet, carburant…), prenez en photo le ticket ou faites une capture d'écran de la facture : le montant et la date sont lus automatiquement. Pas de remboursement, c'est la société qui a payé. Ensuite, importez le détail des dépenses CB de la banque : chaque ligne est pointée avec son justificatif.</p>
+<p class="note">Pour chaque paiement avec la CB de la société (repas, achat internet, carburant…), prenez en photo le ticket, ou joignez la facture (PDF, capture d'écran ou tout autre fichier) : le montant et la date sont lus automatiquement. Pas de remboursement, c'est la société qui a payé. Ensuite, importez le détail des dépenses CB de la banque : chaque ligne est pointée avec son justificatif.</p>
 <div class="kcard" style="margin:8px 0;padding:12px">
 <b>1. Ajouter un justificatif</b>
-<div class="bar" style="margin:8px 0"><label class="btn pri" style="cursor:pointer">📷 Photo du ticket ou capture<input id="cbf" type="file" accept="image/*,application/pdf" hidden></label><span class="note" id="cbocr" aria-live="polite"></span></div>
+<div class="bar" style="margin:8px 0"><label class="btn pri" style="cursor:pointer">📷 Photo, PDF ou fichier<input id="cbf" type="file" hidden></label><span class="note" id="cbocr" aria-live="polite"></span></div>
 <div id="cbform" hidden>
 <div class="bar"><input id="cbdate" type="date" aria-label="Date de la dépense"><input id="cbmt" type="text" inputmode="decimal" placeholder="Montant TTC" aria-label="Montant TTC" style="flex:0 0 140px;width:140px"><input id="cbtva" type="text" inputmode="decimal" placeholder="TVA (si indiquée)" aria-label="Montant de TVA" style="flex:0 0 150px;width:150px"></div>
 <div class="bar"><input id="cbfour" type="text" placeholder="Commerçant / fournisseur" aria-label="Commerçant" style="flex:1 1 200px"><select id="cbcat" aria-label="Catégorie"><option>Repas</option><option>Carburant</option><option>Achat internet</option><option>Fournitures</option><option>Péage / parking</option><option>Hébergement</option><option>Transport</option><option>Abonnement / logiciel</option><option>Autre</option></select></div>
@@ -2039,13 +2039,13 @@ function cbDraw(){const mo=$('cbmois').value,R=CBR.filter(r=>String(r.date).star
 $('cbf').onchange=async()=>{const f=$('cbf').files[0];$('cbf').value='';if(!f)return;CBFILE=f;const msg=t=>$('cbocr').textContent=t;$('cbform').hidden=false;
  const pv=$('cbprev');if(/^image\//.test(f.type)){pv.src=URL.createObjectURL(f);pv.style.display=''}else pv.style.display='none';
  const r=CBLINK?CBR.find(x=>x.id===CBLINK):null;
- let g={};try{g=cbGuess(await fileToText(f,msg))}catch(e){}
+ let g={};const lisible=/^image\/(png|jpe?g|webp|gif|bmp)$/i.test(f.type)||/pdf/i.test(f.type)||/\.(pdf|png|jpe?g|webp)$/i.test(f.name);if(lisible){try{g=cbGuess(await fileToText(f,msg))}catch(e){}}
  $('cbdate').value=g.date||(r?r.date:today());$('cbmt').value=!isNaN(g.m)?String(g.m).replace('.',','):(r?String(Math.abs(+r.montant)).replace('.',','):'');$('cbtva').value=!isNaN(g.tva)?String(g.tva).replace('.',','):'';$('cbfour').value=g.four||'';if(g.cat)$('cbcat').value=g.cat;
- msg(!isNaN(g.m)?'✔ Ticket lu : vérifiez le montant, la date et la catégorie, puis enregistrez.':'Ticket non lu entièrement : complétez les champs.')};
+ msg(!lisible?`Fichier « ${f.name} » joint : saisissez le montant, la date et la catégorie.`:!isNaN(g.m)?'✔ Justificatif lu : vérifiez le montant, la date et la catégorie, puis enregistrez.':'Justificatif non lu entièrement : complétez les champs.')};
 $('cbno').onclick=()=>{$('cbform').hidden=true;CBFILE=null;CBLINK=null;$('cbocr').textContent=''};
 $('cbsave').onclick=async()=>{const m=cbNum($('cbmt').value);if(!(m>0)||!$('cbdate').value){$('cbocr').textContent='Montant et date obligatoires.';return}
  $('cbsave').disabled=true;let photo=null;
- if(CBFILE){const ext=(CBFILE.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=`${$('cbdate').value.slice(0,7)}/${$('cbdate').value}-${Date.now()}.${ext}`;const{error}=await SB.storage.from('justificatifs').upload(path,CBFILE,{contentType:CBFILE.type||'image/jpeg'});if(!error)photo=path}
+ if(CBFILE){const ext=(/\./.test(CBFILE.name)?CBFILE.name.split('.').pop():'').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';const path=`${$('cbdate').value.slice(0,7)}/${$('cbdate').value}-${Date.now()}.${ext}`;const{error}=await SB.storage.from('justificatifs').upload(path,CBFILE,{contentType:CBFILE.type||'application/octet-stream'});if(error){$('cbsave').disabled=false;$('cbocr').textContent='Fichier non enregistré : '+error.message;return}photo=path}
  const t=cbNum($('cbtva').value);const{data,error}=await SB.from('depenses_cb').insert({par:window.__MENOM||'',date:$('cbdate').value,montant:m,tva:isNaN(t)?null:t,fournisseur:$('cbfour').value.trim()||null,categorie:$('cbcat').value,note:$('cbnote').value.trim()||null,photo}).select('id').single();
  $('cbsave').disabled=false;if(error){$('cbocr').textContent='Non enregistré : '+error.message;return}
  if(CBLINK)await SB.from('releve_cb').update({depense_id:data.id}).eq('id',CBLINK);
