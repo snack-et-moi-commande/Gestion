@@ -162,7 +162,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1p
 </style>
 <section id="v-cli" hidden>
 <div class="bar" id="cseg"><button class="chip" aria-pressed="true" data-seg="B2B">Clients pros (B2B)</button><button class="chip dironly" aria-pressed="false" data-seg="B2C">Particuliers (B2C)</button><button class="chip dironly" aria-pressed="false" data-seg="COM">Commerciaux</button><button class="chip dironly" aria-pressed="false" data-seg="FOU">Fournisseurs</button></div><div class="facts" id="cfacts"></div>
-<div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><label id="crl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cr"> En retard de paiement</label></div>
+<div class="bar"><button class="btn pri" id="cnew" type="button">+ Nouveau client</button><input id="cq" type="search" placeholder="Chercher un client, une ville, un contact…" aria-label="Chercher un client"><label id="crl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cr"> En retard de paiement</label><label id="cpl" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="cplat"> Ankorstore / Faire</label></div>
 <p class="note" id="cnote"></p>
 <div id="cbulk"></div>
 <div class="grid"><div class="list" id="clist"></div><div id="cfiche"></div></div>
@@ -302,7 +302,7 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div id="pout"></div>
 </section>
 <section id="v-compta" hidden>
-<div class="bar" id="cpseg"><button class="chip" aria-pressed="true" data-cp="rap">Rapprochement bancaire</button><button class="chip" aria-pressed="false" data-cp="exp">Export comptable</button><button class="chip" aria-pressed="false" data-cp="trt">Remises de traites</button><button class="chip" aria-pressed="false" data-cp="com">Commissions</button><button class="chip" aria-pressed="false" data-cp="ank">Virements Ankorstore</button></div>
+<div class="bar" id="cpseg"><button class="chip" aria-pressed="true" data-cp="rap">Rapprochement bancaire</button><button class="chip" aria-pressed="false" data-cp="exp">Export comptable</button><button class="chip" aria-pressed="false" data-cp="trt">Remises de traites</button><button class="chip" aria-pressed="false" data-cp="com">Commissions</button><button class="chip" aria-pressed="false" data-cp="ank">Virements Ankorstore / Faire</button></div>
 <div id="cp-rap"><h2 style="margin:4px 0 6px">Rapprochement bancaire</h2>
 <p class="note" style="margin:0 0 10px">Collez ici un virement reçu (le texte de l'opération), ou une capture d'écran de l'appli bancaire (Ctrl+V ou bouton). L'outil cherche à quel client et quelle(s) facture(s) il correspond. Vous confirmez, il apprend le libellé du client pour la prochaine fois.</p>
 <div id="cbox" tabindex="0" style="border:2px dashed var(--line);border-radius:10px;padding:10px">
@@ -324,9 +324,9 @@ form label{display:block;font-weight:600;margin:14px 0 6px}form input,form selec
 <div id="tlcr" style="margin-top:14px"></div>
 </div>
 <div id="s-ank" hidden>
-<h2 style="font-size:22px">Virements Ankorstore</h2>
-<p class="note">Ankorstore règle les factures des magasins à notre place, en regroupant plusieurs factures dans un même virement, moins ses frais. Saisissez le montant reçu et cochez les factures réglées : la différence passe en « frais Ankorstore » et les factures sont soldées.</p>
-<div class="bar"><input id="akmt" type="text" inputmode="decimal" placeholder="Montant reçu, ex. 236,40" aria-label="Montant du virement reçu" style="flex:0 0 190px;width:190px"><input id="akle" type="date" aria-label="Date du virement"><input id="aklib" type="text" placeholder="Référence du virement (facultatif)" aria-label="Référence du virement"><button class="btn pri" id="akval" type="button">✓ Valider le virement</button><span class="ok" id="akmsg" aria-live="polite"></span></div>
+<h2 style="font-size:22px">Virements Ankorstore / Faire</h2>
+<p class="note">Ankorstore (ou Faire) règle les factures des magasins à notre place, en regroupant plusieurs factures dans un même virement, moins ses frais. Saisissez le montant reçu et cochez les factures réglées : la différence passe en « frais Ankorstore » et les factures sont soldées.</p>
+<div class="bar"><select id="akpl" aria-label="Plateforme" style="flex:0 0 140px;width:140px"><option>Ankorstore</option><option>Faire</option></select><input id="akmt" type="text" inputmode="decimal" placeholder="Montant reçu, ex. 236,40" aria-label="Montant du virement reçu" style="flex:0 0 190px;width:190px"><input id="akle" type="date" aria-label="Date du virement"><input id="aklib" type="text" placeholder="Référence du virement (facultatif)" aria-label="Référence du virement"><button class="btn pri" id="akval" type="button">✓ Valider le virement</button><span class="ok" id="akmsg" aria-live="polite"></span></div>
 <div class="scroll"><table class="res" id="akres"></table></div>
 <div id="akhist" style="margin-top:14px"></div>
 </div>
@@ -570,7 +570,7 @@ const FOUS=[['Adetis','Amidon de maïs, flocons de pomme de terre','Franco 500 k
 const comOf=c=>COMS.find(m=>m.ref===cv(c,'com'));
 const SECTS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Déplacement spécifique'], SLAB={Lundi:'Lundi · Bayonne, Anglet, Biarritz',Mardi:'Mardi · Intérieur Pays Basque',Mercredi:'Mercredi · Sud Pays Basque, Espagne',Jeudi:'Jeudi · Sud Landes, Dax',Vendredi:'Vendredi · Béarn','Déplacement spécifique':'Déplacement spécifique'};
 const TYPES=['À qualifier','Épicerie / bio indépendant','Épicerie fine','GMS','CHR (hôtel, restaurant)','Magasin de producteurs (dépôt-vente)','Distributeur','Export'];
-const REG=['À renseigner','LCR directe 30 jours non acceptée','Virement','Chèque','Carte bancaire','Paiement d\'avance'];
+const REG=['À renseigner','LCR directe 30 jours non acceptée','Virement','Chèque','Carte bancaire','Paiement d\'avance','Virement Ankorstore','Virement Faire'];const PLATS=['Ankorstore','Faire'];const canalOf=c=>cv(c,'canal')||(cv(c,'ank')===true?'Ankorstore':'');
 const cv=(c,k)=>CE[c.ref]?.[k]??c[k];
 const CROLES=[['ach','Acheteur'],['cpt','Comptabilité'],['dir','Direction']];
 const BANK=[['titulaire','Titulaire du compte'],['banque','Nom de la banque'],['agence','Domiciliation (agence)'],['iban','IBAN'],['bic','BIC']];
@@ -583,15 +583,15 @@ function renderCli(){
  if(CSEG==='COM'||CSEG==='FOU'){$('crl').style.display='none';$('cnew').style.display=CSEG==='COM'?'':'none';$('cnew').textContent='+ Nouveau commercial';$('cq').placeholder=CSEG==='COM'?'Chercher un commercial…':'Chercher un fournisseur…';renderOthers();return}
  $('cnew').style.display='';$('cnew').textContent='+ Nouveau client';$('cq').placeholder='Chercher un client, une ville, un contact…';
  const CS=C.filter(c=>c.cat===CSEG);
- $('crl').style.display=CSEG==='B2B'?'':'none';
+ $('crl').style.display=CSEG==='B2B'?'':'none';$('cpl').style.display=CSEG==='B2B'?'':'none';
  $('cfacts').innerHTML='';$('cnote').textContent=CSEG==='B2B'?'':'Particuliers (commandes Shopify, futur magasin) : e-mail et accord pour les e-mailings, promotions et carte de fidélité. Les modifications restent dans cette page.';
  if(CSEG==='B2C'){const wm=CS.filter(c=>c.mail).length,op=CS.filter(c=>cv(c,'optin')==='Oui'||cv(c,'optin')===true).length;
   $('cfacts').innerHTML=`<div class="fact"><strong>${CS.length}</strong><span>particuliers</span></div><div class="fact"><strong>${wm}</strong><span>avec une adresse e-mail</span></div><div class="fact hi"><strong>${op}</strong><span>ont accepté les e-mailings (à recueillir)</span></div>`;}
  else if(0){const n=CS.length,orig=CS.filter(c=>cv(c,'grille')==='Tarif BtoB origine').length,nr=CS.filter(c=>!REG.slice(1).includes(cv(c,'regl2')||'')).length;
  $('cfacts').innerHTML=`<div class="fact"><strong>${n}</strong><span>clients professionnels</span></div><div class="fact"><strong>${orig}</strong><span>au tarif « origine » (2,44 €)</span></div><div class="fact hi"><strong>${nr}</strong><span>sans mode de règlement défini (LMB : « au choix du client »)</span></div><div class="fact"><strong>${C.filter(c=>c.pays==='Espagne').length}</strong><span>clients en Espagne</span></div>`;}
  const q=$('cq').value.toLowerCase(),fr=CSEG==='B2B'&&$('cr').checked,EC={};if(fr)CS.forEach(c=>{EC[c.ref]=echuOf(c)});
- let L=CS.filter(c=>(!fr||EC[c.ref]>0.005)&&(c.nom+' '+c.ville+' '+c.contact+' '+c.cp+' '+c.ref).toLowerCase().includes(q));if(fr)L.sort((a,b)=>EC[b.ref]-EC[a.ref]);
- $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat!=='B2B'&&c.mail?' · '+esc(c.mail):''}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
+ const plf=CSEG==='B2B'&&$('cplat').checked;let L=CS.filter(c=>(!fr||EC[c.ref]>0.005)&&(!plf||canalOf(c))&&(c.nom+' '+c.ville+' '+c.contact+' '+c.cp+' '+c.ref).toLowerCase().includes(q));if(fr)L.sort((a,b)=>EC[b.ref]-EC[a.ref]);
+ $('clist').innerHTML=(fr?`<p class="note" style="margin:4px 0">${L.length} client${L.length>1?'s':''} en retard · ${eur(L.reduce((s,c)=>s+EC[c.ref],0))} échus</p>`:'')+L.slice(0,300).map(c=>`<button class="row" data-c="${esc(c.ref)}" aria-current="${c.ref===CSEL}"><span><b>${esc(cv(c,'nom')||'Nouveau client')}</b>${isOpen(c)?'':' <small class="low">non ouvert</small>'}${canalOf(c)?` <small class="low">${esc(canalOf(c))}</small>`:''}<br><small>${esc(cv(c,'cp'))} ${esc(cv(c,'ville'))}${c.cat!=='B2B'&&c.mail?' · '+esc(c.mail):''}</small></span><span class="num">${fr?`<b style="color:#e53935">${eur(EC[c.ref])}</b>`:`<small>${c.cat==='B2B'?esc(cv(c,'grille').replace('Tarif ','')):''}</small>`}</span></button>`).join('')||'<p class="note">Aucun client.</p>';
  renderCFiche();
 }
 
@@ -718,6 +718,7 @@ function renderCFiche(){
  <label class="note" for="ccom" style="display:block;margin-top:10px">Commercial attaché au client</label><select id="ccom" data-ck="com"><option value="">— Aucun —</option>${COMS.map(m=>`<option value="${m.ref}" ${m.ref===cv(c,'com')?'selected':''}>${esc(m.nom)} (${esc(m.statut)})</option>`).join('')}</select>
  <h3>Conditions</h3><dl><dt>Grille tarifaire</dt><dd>${esc(cv(c,'grille'))}</dd><dt>Franco</dt><dd>200 € HT</dd></dl>
   ${c.cat==='B2B'?`<label class="note" for="cdepot" style="display:block;margin-top:10px">Dépôt-vente (stock confié chez ce client)</label><select id="cdepot" data-ck="depot"><option value="aucun" ${depotOf(c)?'':'selected'}>— Non —</option>${DEP.map(l=>`<option ${depotOf(c)===l?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
+ ${c.cat==='B2B'?`<label class="note" for="ccanal" style="display:block;margin-top:10px">Client venu par une plateforme</label><select id="ccanal" data-ck="canal"><option value="" ${canalOf(c)?'':'selected'}>— Non, client direct —</option>${PLATS.map(p=>`<option ${canalOf(c)===p?'selected':''}>${p}</option>`).join('')}</select>${canalOf(c)?`<p class="note" style="margin:4px 0 0">Commande via ${esc(canalOf(c))}, au prix ${esc(canalOf(c))} (plus cher que notre tarif) : à inciter à commander en direct. Pas de commission sur ses commandes ${esc(canalOf(c))}.</p>`:''}`:''}
  <label class="note" for="cr" style="display:block;margin-top:10px">Mode de règlement</label><select id="cr" data-ck="regl2">${opt(REG,reg)}</select>
  ${reg===REG[1]?`<div class="kpi" style="margin-top:6px"><span>Informations bancaires</span>${inp('banque','Banque')}${inp('iban','IBAN')}${inp('bic','BIC')}
   <dl style="margin-top:8px"><dt>Code banque</dt><dd>${fr?ib.slice(4,9):'—'}</dd><dt>Code guichet</dt><dd>${fr?ib.slice(9,14):'—'}</dd><dt>N° de compte</dt><dd>${fr?ib.slice(14,25):'—'}</dd><dt>Clé RIB</dt><dd>${fr?ib.slice(25,27):'—'}</dd></dl>
@@ -752,7 +753,7 @@ $('v-cli').addEventListener('change',e=>{const t=e.target;if(t.dataset.ck){const
 $('cnew').onclick=()=>{if(CSEG==='COM'){const r='COM-'+(COMS.length+1);COMS.push({ref:r,nom:'',statut:'Agent commercial',taux:''});CSEL=r;renderCli();return}const n=C.length+1,ref='C-NOUV'+n;const t=today().split('-').reverse().join('/');C.unshift({ref,cat:CSEG,nom:'',cp:'',ville:'',pays:'France',adr:'',contact:'',tel:'',mail:'',tva:'',grille:CSEG==='B2B'?'Tarif BtoB':'Tarif BtoC',regl:'',ech:CSEG==='B2B'?'30 jours net':'Paiement à la facturation',cree:t,sect:CSEG==='B2B'?'Lundi':''});CE[ref]=CSEG==='B2B'?{regl2:REG[1]}:{};CSEL=ref;COPEN=true;$('cq').value='';renderCli()};
 $('cfiche').addEventListener('change',e=>{const t=e.target;if(t.dataset.mk){const m=COMS.find(x=>x.ref===CSEL);m[t.dataset.mk]=t.value;if(['statut','taux','siret','iban','nom'].includes(t.dataset.mk))setTimeout(renderOthers,0)}});
 $('cseg').onclick=e=>{const b=e.target.closest('[data-seg]');if(!b)return;CSEG=b.dataset.seg;CSEL=null;renderCli()};
-$('cq').oninput=renderCli;$('cr').onchange=renderCli;
+$('cq').oninput=renderCli;$('cr').onchange=renderCli;$('cplat').onchange=renderCli;
 Promise.resolve(window.__FL).then(r=>{FL=r||[];if(typeof renderCmd==='function')try{renderCmd()}catch(e){}}).catch(()=>{});Promise.resolve(window.__C).then(d=>{C=d;Promise.resolve(window.__HIST).then(J=>{if(J){buildHist(J);if(!$('v-stat').hidden)showSsub()}}).catch(()=>{});
  // exemple fictif : 1 client d'Antton, 2 de Corentin, 2 factures réglées et 1 en attente
  const KC=['COM-1','COM-2','COM-2'];
@@ -1754,28 +1755,28 @@ $('tval').onclick=()=>{const b=$('tval');if(b.dataset.ok!=='1'){b.dataset.ok='1'
   else{const c=x.c,e2=(CE[c.ref]??={});const fac=(cv(c,'encours_lmb_fac')||[]).filter(y=>y.no!==x.f.no);const regl=[...(cv(c,'encours_lmb_regl')||[]),{no:x.f.no,m:+x.f.m,le,mode:'LCR',libelle:'Remise LCR',fac:{...x.f}}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,y)=>s+(+y.m),0).toFixed(2);n++}});
  document.body.dispatchEvent(new Event('change',{bubbles:true}));runTraites();$('tmsg').textContent=`${n} facture${n>1?'s':''} marquée${n>1?'s':''} payée${n>1?'s':''} (remise LCR du ${le}).`};
 $('tgo').onclick=runTraites;$('treg').onchange=runTraites;
-const isAnk=c=>cv(c,'ank')===true||/ankor/i.test(cv(c,'regl2')||'');const akNum=v=>+String(v||'').replace(/[ \u00a0\u202f€]/g,'').replace(',','.')||0;let AKSEL=new Set();
-function ankOpen(){const L=[];O.filter(o=>o.st>=3&&o.fa&&!o.paid&&!o.annul).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};if(o.ank||isAnk(c))L.push({src:'o',o,no:o.fa,m:+totals(o).ttc.toFixed(2),date:o.fdate||o.date,nom:o.cnom||c.nom})});
+const AKP=()=>($('akpl')&&$('akpl').value)||'Ankorstore';const isAnk=c=>canalOf(c)===AKP()||new RegExp(AKP(),'i').test(cv(c,'regl2')||'');const akNum=v=>+String(v||'').replace(/[ \u00a0\u202f€]/g,'').replace(',','.')||0;let AKSEL=new Set();
+function ankOpen(){const L=[];O.filter(o=>o.st>=3&&o.fa&&!o.paid&&!o.annul).forEach(o=>{const c=C.find(x=>x.ref===o.cref)||{};if((o.mk||(o.ank?'Ankorstore':''))===AKP()||isAnk(c))L.push({src:'o',o,no:o.fa,m:+totals(o).ttc.toFixed(2),date:o.fdate||o.date,nom:o.cnom||c.nom})});
  C.forEach(c=>{if(!isAnk(c))return;(cv(c,'encours_lmb_fac')||[]).forEach(f=>L.push({src:'f',c,f,no:f.no,m:+f.m,date:f.date,nom:c.nom}))});return L.sort((a,b)=>String(dIso(a.date)).localeCompare(String(dIso(b.date))))}
 function runAnk(){const ld=$('akle');if(ld&&!ld.value)ld.value=new Date().toISOString().slice(0,10);const L=ankOpen(),rec=akNum($('akmt').value);[...AKSEL].forEach(n=>{if(!L.some(x=>x.no===n))AKSEL.delete(n)});
  const sel=L.filter(x=>AKSEL.has(x.no)),tot=sel.reduce((s,x)=>s+x.m,0),fr=rec?tot-rec:0;
- $('akres').innerHTML='<tr><th></th><th>Magasin</th><th>Facture</th><th>Date</th><th class="num">Montant TTC</th></tr>'+(L.length?L.map(x=>`<tr><td><input type="checkbox" data-ak="${esc(x.no)}" ${AKSEL.has(x.no)?'checked':''} aria-label="Réglée par ce virement : ${esc(x.no)}"></td><td>${esc(x.nom||'')}</td><td>${esc(x.no)}</td><td>${esc(x.date||'')}</td><td class="num">${eur(x.m)}</td></tr>`).join(''):'<tr><td colspan="5" class="note">Aucune facture Ankorstore en attente de règlement.</td></tr>')
-  +(sel.length?`<tr class="trtot"><td></td><td colspan="3">${sel.length} facture${sel.length>1?'s':''} cochée${sel.length>1?'s':''}${rec?` · reçu ${eur(rec)} · frais Ankorstore ${eur(fr)} (${tot?(fr/tot*100).toFixed(1).replace('.',','):'0'} %)`:''}</td><td class="num">${eur(tot)}</td></tr>`:'');
+ $('akres').innerHTML='<tr><th></th><th>Magasin</th><th>Facture</th><th>Date</th><th class="num">Montant TTC</th></tr>'+(L.length?L.map(x=>`<tr><td><input type="checkbox" data-ak="${esc(x.no)}" ${AKSEL.has(x.no)?'checked':''} aria-label="Réglée par ce virement : ${esc(x.no)}"></td><td>${esc(x.nom||'')}</td><td>${esc(x.no)}</td><td>${esc(x.date||'')}</td><td class="num">${eur(x.m)}</td></tr>`).join(''):`<tr><td colspan="5" class="note">Aucune facture ${AKP()} en attente de règlement.</td></tr>`)
+  +(sel.length?`<tr class="trtot"><td></td><td colspan="3">${sel.length} facture${sel.length>1?'s':''} cochée${sel.length>1?'s':''}${rec?` · reçu ${eur(rec)} · frais ${AKP()} ${eur(fr)} (${tot?(fr/tot*100).toFixed(1).replace('.',','):'0'} %)`:''}</td><td class="num">${eur(tot)}</td></tr>`:'');
  $('akres').querySelectorAll('[data-ak]').forEach(b=>b.onchange=()=>{b.checked?AKSEL.add(b.dataset.ak):AKSEL.delete(b.dataset.ak);runAnk()});
  const v=$('akval');v.dataset.ok='';v.textContent='✓ Valider le virement'+(sel.length?` (${sel.length} facture${sel.length>1?'s':''})`:'');
  const H={};const hk=k=>(H[k]??={le:'',n:0,ttc:0,fr:0});
- O.filter(o=>o.paidmode==='Virement Ankorstore').forEach(o=>{const h=hk(o.paidlib||'Ankorstore');h.le=o.paidle;h.n++;h.ttc+=totals(o).ttc;h.fr+=+(o.frais_ank||0)});
- C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>{if(r.mode!=='Virement Ankorstore')return;const h=hk(r.libelle||'Ankorstore');h.le=r.le;h.n++;h.ttc+=+r.m;h.fr+=+(r.frais||0)}));
- const K=Object.keys(H);$('akhist').innerHTML=K.length?`<h3 style="margin:0 0 6px">Virements Ankorstore enregistrés</h3><div class="scroll"><table class="res"><tr><th>Virement</th><th>Date</th><th class="num">Factures</th><th class="num">TTC soldé</th><th class="num">Frais Ankorstore</th><th class="num">Reçu</th></tr>${K.map(k=>{const h=H[k];return `<tr><td>${esc(k)}</td><td>${esc(h.le||'')}</td><td class="num">${h.n}</td><td class="num">${eur(h.ttc)}</td><td class="num">${eur(h.fr)}</td><td class="num">${eur(h.ttc-h.fr)}</td></tr>`}).join('')}</table></div>`:''}
+ O.filter(o=>o.paidmode==='Virement '+AKP()).forEach(o=>{const h=hk(o.paidlib||'Ankorstore');h.le=o.paidle;h.n++;h.ttc+=totals(o).ttc;h.fr+=+(o.frais_ank||0)});
+ C.forEach(c=>(cv(c,'encours_lmb_regl')||[]).forEach(r=>{if(r.mode!=='Virement '+AKP())return;const h=hk(r.libelle||'Ankorstore');h.le=r.le;h.n++;h.ttc+=+r.m;h.fr+=+(r.frais||0)}));
+ const K=Object.keys(H);$('akhist').innerHTML=K.length?`<h3 style="margin:0 0 6px">Virements ${AKP()} enregistrés</h3><div class="scroll"><table class="res"><tr><th>Virement</th><th>Date</th><th class="num">Factures</th><th class="num">TTC soldé</th><th class="num">Frais ${AKP()}</th><th class="num">Reçu</th></tr>${K.map(k=>{const h=H[k];return `<tr><td>${esc(k)}</td><td>${esc(h.le||'')}</td><td class="num">${h.n}</td><td class="num">${eur(h.ttc)}</td><td class="num">${eur(h.fr)}</td><td class="num">${eur(h.ttc-h.fr)}</td></tr>`}).join('')}</table></div>`:''}
 $('akmt').oninput=runAnk;
 $('akval').onclick=()=>{const L=ankOpen(),sel=L.filter(x=>AKSEL.has(x.no)),rec=akNum($('akmt').value);if(!sel.length||!rec){$('akmsg').textContent='Saisissez le montant reçu et cochez les factures réglées par ce virement.';return}
  const tot=sel.reduce((s,x)=>s+x.m,0);if(rec>tot+0.01){$('akmsg').textContent='Le montant reçu dépasse les factures cochées : il en manque.';return}
  const b=$('akval');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=`Confirmer : ${sel.length} facture${sel.length>1?'s':''} soldée${sel.length>1?'s':''}, ${eur(tot-rec)} de frais`;return}
- const le=new Date(($('akle').value||new Date().toISOString().slice(0,10))+'T12:00').toLocaleDateString('fr-FR'),lib=`Ankorstore ${le} · ${eur(rec)}`+($('aklib').value.trim()?' · '+$('aklib').value.trim():''),fr=+(tot-rec).toFixed(2);let rest=fr;
+ const le=new Date(($('akle').value||new Date().toISOString().slice(0,10))+'T12:00').toLocaleDateString('fr-FR'),lib=`${AKP()} ${le} · ${eur(rec)}`+($('aklib').value.trim()?' · '+$('aklib').value.trim():''),fr=+(tot-rec).toFixed(2);let rest=fr;
  sel.forEach((x,i)=>{const part=i===sel.length-1?rest:+(fr*x.m/tot).toFixed(2);rest=+(rest-part).toFixed(2);
-  if(x.src==='o'){x.o.paid=true;x.o.paidle=le;x.o.paidmode='Virement Ankorstore';x.o.paidlib=lib;x.o.frais_ank=part}
-  else{const c=x.c,e2=(CE[c.ref]??={});const fac=(cv(c,'encours_lmb_fac')||[]).filter(y=>y.no!==x.f.no);const regl=[...(cv(c,'encours_lmb_regl')||[]),{no:x.f.no,m:+x.f.m,le,mode:'Virement Ankorstore',libelle:lib,frais:part,fac:{...x.f}}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,y)=>s+(+y.m),0).toFixed(2)}});
- document.body.dispatchEvent(new Event('change',{bubbles:true}));AKSEL.clear();$('akmt').value='';$('aklib').value='';runAnk();$('akmsg').textContent=`Virement enregistré : ${sel.length} facture${sel.length>1?'s':''} soldée${sel.length>1?'s':''}, ${eur(fr)} de frais Ankorstore.`};
+  if(x.src==='o'){x.o.paid=true;x.o.paidle=le;x.o.paidmode='Virement '+AKP();x.o.paidlib=lib;x.o.frais_ank=part}
+  else{const c=x.c,e2=(CE[c.ref]??={});const fac=(cv(c,'encours_lmb_fac')||[]).filter(y=>y.no!==x.f.no);const regl=[...(cv(c,'encours_lmb_regl')||[]),{no:x.f.no,m:+x.f.m,le,mode:'Virement '+AKP(),libelle:lib,frais:part,fac:{...x.f}}];e2.encours_lmb_fac=fac;e2.encours_lmb_regl=regl;e2.encours_lmb=+fac.reduce((s,y)=>s+(+y.m),0).toFixed(2)}});
+ document.body.dispatchEvent(new Event('change',{bubbles:true}));AKSEL.clear();$('akmt').value='';$('aklib').value='';runAnk();$('akmsg').textContent=`Virement enregistré : ${sel.length} facture${sel.length>1?'s':''} soldée${sel.length>1?'s':''}, ${eur(fr)} de frais ${AKP()}.`};$('akpl').onchange=()=>{AKSEL.clear();runAnk()};
 
 $('tcopy').onclick=async()=>{runTraites();try{await navigator.clipboard.writeText(TLAST.map(r=>r.join('\t')).join('\n'));$('tmsg').textContent='Copié : collez dans Excel.'}catch(e){$('tmsg').textContent='Copie refusée par le navigateur.'}};
 $('tbank').onclick=()=>{$('tmsg').textContent='Format du fichier banque à recevoir : la liste est prête, le fichier sera généré dès qu\'on aura le format.'};
@@ -1786,8 +1787,8 @@ function runCom(){
  if(!$('kdu').value){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const f=new Date(d.getFullYear(),d.getMonth()+1,0);const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');$('kdu').value=iso(d);$('kau').value=iso(f)}
  const KDU=$('kdu').value,KAU=$('kau').value||'9999-12-31';
  const inP=o=>o.fa&&o.fdate&&toIso(o.fdate)>=KDU&&toIso(o.fdate)<=KAU;
- const F=O.filter(o=>o.st>=3&&inP(o)&&o.paid&&o.com&&(!KSEL||o.com===KSEL)).sort((a,b)=>a.fa.localeCompare(b.fa));
- const unpaid=O.filter(o=>o.st>=3&&inP(o)&&!o.paid&&o.com&&(!KSEL||o.com===KSEL));
+ const F=O.filter(o=>o.st>=3&&inP(o)&&o.paid&&o.com&&!o.mk&&!o.ank&&(!KSEL||o.com===KSEL)).sort((a,b)=>a.fa.localeCompare(b.fa));
+ const unpaid=O.filter(o=>o.st>=3&&inP(o)&&!o.paid&&o.com&&!o.mk&&!o.ank&&(!KSEL||o.com===KSEL));
  const fd=x=>x.split('-').reverse().join('/');
  KLAST=[[`Commissions — factures du ${fd(KDU)} au ${fd(KAU)}, réglées au ${new Date().toLocaleDateString('fr-FR')}`],['Commercial','Statut','Client','Facture','Date facture','Réglée le','Base HT','Taux','Commission']];
  let h='';
