@@ -2067,15 +2067,21 @@ function cbParseShot(T){ // capture de l'appli bancaire : en-têtes de date en t
   if(!cur)return;const letters=l.replace(/[^A-Za-zÀ-ÿ]/g,'');if(!letters)return;
   const low=(l.match(/[a-zà-ÿ]/g)||[]).length;if(low>letters.length*0.3){close();return}buf.push(l.replace(/^[^A-Za-z0-9]+/,''))});
  close();let k=0;E.forEach(e=>{if(e.m==null&&k<A.length)e.m=A[k++]});return E.filter(e=>e.m>0)}
+function cbParseCA(T){ // Crédit Agricole « Relevé Carte Business » (débit différé) : JJ.MM  Commerce  Lieu  Montant ; lignes COMMISSION rattachées à l'achat précédent
+ const t=String(T||'');if(!/Relev[ée] Carte Business|carte business/i.test(t))return[];const ym=t.match(/au\s+(\d{2})\.(\d{2})\.(\d{4})/i),db=t.match(/d[ée]bit[ée] le\s+(\d{2}\.\d{2}\.\d{4})/i);if(!ym)return[];const Y=+ym[3],M=+ym[2];
+ const out=[];let last=null;t.split(/\n/).forEach(l=>{const m=l.match(/^\s*(\d{2})\.(\d{2})\s+(.*?)\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})\s*$/);
+  if(m){const mm=+m[2];const y=mm>M?Y-1:Y;last={d:`${y}-${m[2]}-${m[1]}`,lib:m[3].replace(/\s{2,}/g,' · ').replace(/\s+/g,' ').trim(),m:cbNum(m[4]),neg:true,deb:db?db[1]:''};out.push(last);return}
+  const c=l.match(/^\s*COMMISSION\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})\s*$/i);if(c&&last)out.push({d:last.d,lib:'Commission bancaire · '+last.lib.split(' · ')[0],m:cbNum(c[1]),neg:true,com:true,deb:last.deb})});
+ const tr=t.match(/TOTAL RELEVE\s+(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})/i);out.tot=tr?cbNum(tr[1]):null;return out}
 $('cbrel').onchange=async()=>{const f=$('cbrel').files[0];$('cbrel').value='';if(!f)return;const msg=t=>$('cbrelm').textContent=t;let L=[];
  try{if(/\.(xlsx|xls)$/i.test(f.name)){msg('Lecture du fichier Excel…');await loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});wb.SheetNames.forEach(n=>{L=L.concat(cbParseRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false})))})}
   else if(/\.csv$/i.test(f.name)||/csv|text\/plain/.test(f.type)){const t=await f.text();const sep=(t.split('\n')[0].match(/;/g)||[]).length>=(t.split('\n')[0].match(/,/g)||[]).length?';':',';L=cbParseRows(t.split(/\r?\n/).map(l=>l.split(sep).map(x=>x.replace(/^"|"$/g,''))))}
-  else{const T=await fileToText(f,msg);const a=cbParseText(T),b=cbParseShot(T);L=b.length>a.length?b:a}}catch(e){msg('Fichier illisible : '+e.message);return}
+  else{const T=await fileToText(f,msg);const ca=cbParseCA(T);if(ca.length){L=ca;L.tot=ca.tot}else{const a=cbParseText(T),b=cbParseShot(T);L=b.length>a.length?b:a}}}catch(e){msg('Fichier illisible : '+e.message);return}
  const cb=L.filter(x=>/\bCB\b|CARTE|\bCARTE X|PAIEMENT PAR C|FACTURETTE/i.test(x.lib));let keep=cb.length?cb:L.filter(x=>x.neg||!L.some(y=>y.neg));keep=keep.filter(x=>x.d&&x.m>0&&!/REMBOURSEMENT|AVOIR/i.test(x.lib));
  if(!keep.length){msg('Aucune dépense CB trouvée dans ce fichier.');return}
- const seen={};const rows=keep.map(x=>{const k=`${x.d}|${x.m.toFixed(2)}|${x.lib.toUpperCase().replace(/\s+/g,' ').slice(0,40)}`;seen[k]=(seen[k]||0)+1;return{cle:k+'|'+seen[k],date:x.d,libelle:x.lib.slice(0,200),montant:x.m}});
+ const seen={};const rows=keep.map(x=>{const k=`${x.d}|${x.m.toFixed(2)}|${x.lib.toUpperCase().replace(/\s+/g,' ').slice(0,40)}`;seen[k]=(seen[k]||0)+1;return{cle:k+'|'+seen[k],date:x.d,libelle:(x.lib+(x.deb?` (débité le ${x.deb.replace(/\./g,'/')})`:'')).slice(0,200),montant:x.m,...(x.com?{sans_justif:'Commission bancaire (paiement hors zone euro)'}:{})}});
  const{data,error}=await SB.from('releve_cb').upsert(rows,{onConflict:'cle',ignoreDuplicates:true}).select('id');if(error){msg('Import impossible : '+error.message);return}
- msg(`✔ ${rows.length} ligne${rows.length>1?'s':''} CB lue${rows.length>1?'s':''}, ${data?.length||0} nouvelle${(data?.length||0)>1?'s':''}.`);const mo=rows.map(r=>r.date.slice(0,7)).sort().pop();if(mo)$('cbmois').value=mo;runCb()};
+ const sum=r2(rows.reduce((s,r)=>s+r.montant,0));msg(`✔ ${rows.length} ligne${rows.length>1?'s':''} CB lue${rows.length>1?'s':''} (${eur(sum)}), ${data?.length||0} nouvelle${(data?.length||0)>1?'s':''}.`+(L.tot!=null?(Math.abs(L.tot-sum)<0.005?` Contrôle : égal au total du relevé ✔`:` ⚠ Total du relevé ${eur(L.tot)} : écart de ${eur(r2(L.tot-sum))}, vérifiez.`):''));const mo=rows.map(r=>r.date.slice(0,7)).sort().pop();if(mo)$('cbmois').value=mo;runCb()};
 $('cbmois').onchange=cbDraw;
 $('cbzip').onclick=async()=>{const mo=$('cbmois').value,R=CBR.filter(r=>String(r.date).startsWith(mo)),D=CBD.filter(d=>String(d.date||'').startsWith(mo)||R.some(r=>r.depense_id===d.id));if(!R.length&&!D.length){$('cbzipm').textContent='Rien pour ce mois.';return}
  $('cbzipm').textContent='Préparation…';await loadJs('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');const z=new JSZip();const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',n2=v=>v==null||v===''?'':String((+v).toFixed(2)).replace('.',',');
